@@ -82,7 +82,7 @@ body.admin .adm{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-to
 body.admin .imgbtn,body.admin .addcat{display:inline-block;}
 body.admin .badge{display:block;} body.admin .fab{display:block;}
 body.admin .ed{outline:1.5px dashed var(--acc);outline-offset:2px;border-radius:4px;cursor:pointer;}
-.badge{position:fixed;top:6px;left:8px;background:var(--acc);color:#fff;font-size:11px;font-weight:800;padding:3px 10px;border-radius:10px;z-index:40;}
+.badge{position:fixed;bottom:8px;right:8px;background:var(--acc);color:#fff;font-size:11px;font-weight:800;padding:3px 10px;border-radius:10px;z-index:40;}
 .fab{position:fixed;left:18px;bottom:max(18px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;font-weight:800;border:none;box-shadow:0 6px 22px rgba(0,0,0,.45);z-index:40;line-height:1;}
 .adm button,.imgbtn,.addcat{border:none;border-radius:9px;padding:6px 11px;font-size:12.5px;font-weight:700;background:#2a2a31;color:#fff;cursor:pointer;}
 .adm button.d{background:#4a1f1f;color:#ffb3b3;}
@@ -101,6 +101,7 @@ body.admin .ed{outline:1.5px dashed var(--acc);outline-offset:2px;border-radius:
 .fbtn{display:block;text-align:center;background:var(--page);border:1.5px dashed var(--hair);border-radius:12px;padding:14px;font-size:14px;color:var(--ink4);margin-bottom:8px;cursor:pointer;}
 .pv{width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-bottom:8px;}
 .msg{font-size:13.5px;min-height:18px;margin:4px 0;color:var(--ink4);} .msg.ok{color:#1fa855;} .msg.err{color:#ff7a7a;}
+@media (min-width:760px){#app{max-width:980px;padding:0 32px 50px;}.grid{grid-template-columns:repeat(4,1fr);}.cats{flex-wrap:wrap;overflow:visible;}.cat{flex-basis:150px;}.catimg{width:150px;height:176px;}.banner,.slide,.sbody{min-height:380px;}.sbody{padding:40px 48px;}.sbody h2{font-size:30px;max-width:620px;}h1.t{font-size:44px;}}
 @media (display-mode: standalone){.install{display:none !important;}}
 </style>
 </head>
