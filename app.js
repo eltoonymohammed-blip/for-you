@@ -1,7 +1,7 @@
 (function(){
 var WA='201064530408', ADMIN='eltoonymohammed@gmail.com';
-var WA_ORDER='https://wa.me/'+WA+'?text='+encodeURIComponent('أهلاً FOR YOU، عايز أطلب. ممكن الأسعار والمقاسات المتاحة؟');
-var WA_JOIN='https://wa.me/'+WA+'?text='+encodeURIComponent('أهلاً FOR YOU، عايز أشترك في العضوية. ممكن تفاصيل المستويات والمميزات؟');
+var WA_ORDER='https://wa.me/'+WA+'?text='+encodeURIComponent('أهلاً FOR ME، عايز أطلب. ممكن الأسعار والمقاسات المتاحة؟');
+var WA_JOIN='https://wa.me/'+WA+'?text='+encodeURIComponent('أهلاً FOR ME، عايز أشترك في العضوية. ممكن تفاصيل المستويات والمميزات؟');
 var IMG=window.IMG||{};
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -17,8 +17,8 @@ var ICON={
 };
 var DEFCATS=[{id:'cat-tshirts',name:'صيفي وتيشيرتات',img:IMG.tshirt},{id:'cat-hoodies',name:'هوديز',img:IMG.hoodie},{id:'cat-jackets',name:'چواكيت',img:IMG.jacket},{id:'cat-pants',name:'بناطيل',img:IMG.pants}];
 var DEFSLIDES=[
- {img:IMG.hero,kicker:'جديد',title:'جاهز للشتاء؟ شوف كولكشن FOR YOU الجديد',p:['كل الشتوي','#/cat/cat-hoodies'],s:['العروض','#/offers']},
- {img:IMG.hoodie,kicker:'عضويات',title:'اشترك في عضوية FOR YOU وخد مميزات كل مستوى',p:['العضويات','#/tiers'],s:['الفئات','#/categories']}];
+ {img:IMG.hero,kicker:'جديد',title:'جاهز للشتاء؟ شوف كولكشن FOR ME الجديد',p:['كل الشتوي','#/cat/cat-hoodies'],s:['العروض','#/offers']},
+ {img:IMG.hoodie,kicker:'عضويات',title:'اشترك في عضوية FOR ME وخد مميزات كل مستوى',p:['العضويات','#/tiers'],s:['الفئات','#/categories']}];
 var firebaseConfig={apiKey:"AIzaSyB1G3IUyjPklP1-eEzQ4SoBvxQmK-CsNtA",authDomain:"for-you-bc7f8.firebaseapp.com",projectId:"for-you-bc7f8",storageBucket:"for-you-bc7f8.firebasestorage.app",messagingSenderId:"119454417666",appId:"1:119454417666:web:f8b37fc58b78152099381b"};
 firebase.initializeApp(firebaseConfig);
 var auth=firebase.auth(), db=firebase.firestore(), col=db.collection('products');
@@ -76,13 +76,13 @@ function noteList(list,kind){
 }
 function pageHome(){
   var inst='';
-  if(!installed){inst='<div class="install"><b>ثبّت تطبيق FOR YOU على موبايلك</b><br>'+(isIOS?'<div class="st">من سفاري: دوس زر المشاركة ← "إضافة إلى الشاشة الرئيسية" ← "إضافة".</div>':'<button class="bi" data-act="install">تثبيت التطبيق</button><div class="st">أو يدويًا: من قائمة النقط التلاتة في كروم ← "تثبيت التطبيق".</div>')+'</div>';}
+  if(!installed){inst='<div class="install"><b>ثبّت تطبيق FOR ME على موبايلك</b><br>'+(isIOS?'<div class="st">من سفاري: دوس زر المشاركة ← "إضافة إلى الشاشة الرئيسية" ← "إضافة".</div>':'<button class="bi" data-act="install">تثبيت التطبيق</button><div class="st">أو يدويًا: من قائمة النقط التلاتة في كروم ← "تثبيت التطبيق".</div>')+'</div>';}
   var sl=DEFSLIDES.map(function(s,i){
     return '<div class="slide'+(i===slide?' on':'')+'"><img src="'+esc(IM('slide'+i,s.img))+'" alt=""><button class="imgbtn" data-act="img" data-k="slide'+i+'">تغيير الصورة</button><div class="sbody"><span class="chip">'+ED('s'+i+'-kicker',s.kicker)+'</span><h2>'+ED('s'+i+'-title',s.title,1)+'</h2><div class="cta"><a class="btn fill" href="'+s.p[1]+'">'+ED('s'+i+'-p',s.p[0])+'</a><a class="btn ghost" href="'+s.s[1]+'">'+ED('s'+i+'-s',s.s[0])+'</a></div></div></div>';}).join('');
-  return inst+'<h1 class="t">'+ED('title','FOR YOU')+'</h1><div class="fact">'+ED('fact','براند لبس متكامل')+'</div><p class="intro">'+ED('intro','تيشيرتات وهوديز وچواكيت وبناطيل بستايل ستريت وير بسيط ونضيف. دي النسخة الأولى من الموقع: الصور المعروضة توضيحية لحد ما تنزل صور المنتجات الحقيقية.',1)+'</p>'+
+  return inst+'<h1 class="t">'+ED('title','FOR ME')+'</h1><div class="fact">'+ED('fact','براند لبس متكامل')+'</div><p class="intro">'+ED('intro','تيشيرتات وهوديز وچواكيت وبناطيل بستايل ستريت وير بسيط ونضيف. دي النسخة الأولى من الموقع: الصور المعروضة توضيحية لحد ما تنزل صور المنتجات الحقيقية.',1)+'</p>'+
   '<div class="banner">'+sl+'<div class="dots">'+DEFSLIDES.map(function(_,i){return '<button data-act="slide" data-i="'+i+'" class="'+(i===slide?'on':'')+'" aria-label="شريحة"></button>';}).join('')+'</div></div><div class="cap">'+ED('ai-cap','صور توضيحية معمولة بالذكاء الاصطناعي، مش صور منتجات حقيقية.',1)+'</div>'+
   '<section class="block"><h3 class="btitle">'+ED('cats-title','استكشف')+' <span class="hl">'+ED('cats-title2','الفئات')+'</span></h3>'+cats()+'</section>'+
-  '<h3 class="g">'+ED('about-h','عن البراند')+'</h3><p class="txt">'+ED('about-p','FOR YOU براند لبس بيبدأ بالأساسيات اللي بتتلبس كل يوم: تيشيرتات، هوديز، چواكيت، وبناطيل. الهدف إنه يبقى براند متكامل بخامات كويسة وأسعار مناسبة.',1)+'</p>'+
+  '<h3 class="g">'+ED('about-h','عن البراند')+'</h3><p class="txt">'+ED('about-p','FOR ME براند لبس بيبدأ بالأساسيات اللي بتتلبس كل يوم: تيشيرتات، هوديز، چواكيت، وبناطيل. الهدف إنه يبقى براند متكامل بخامات كويسة وأسعار مناسبة.',1)+'</p>'+
   '<h3 class="g">'+ED('contact-h','الطلب والتواصل')+'</h3><p class="txt">'+ED('contact-p','للطلب أو أي استفسار، ابعتلنا على واتساب البراند وهنرد عليك:',1)+'</p><div class="cta">'+waBtn('',WA_ORDER,'wa-order','اطلب عبر واتساب')+waBtn('',WA_JOIN,'wa-join','اشترك في العضوية')+'</div><div class="cap">'+ED('wa-cap','واتساب البراند: 0106 453 0408.',1)+'</div>';
 }
 function pageCats(){
@@ -98,7 +98,7 @@ function pageOffers(){
   return '<h3 class="g">'+ED('offers-h','العروض')+'</h3>'+(OFFERS.length?noteList(OFFERS,'o'):'<div class="note"><b>'+ED('offers-empty-t','لسه مفيش عروض شغالة')+'</b><p>'+ED('offers-empty-p','أول عرض أو خصم هينزل في القسم ده مع الكولكشن الأولى.',1)+'</p></div>');
 }
 function pageTiers(){
-  return '<h3 class="g">'+ED('tiers-h','العضويات')+'</h3><p class="txt">'+ED('tiers-p','اشترك في عضوية FOR YOU وخد مميزات كل مستوى. صاحب البراند بيحدد المستويات والمميزات.',1)+'</p>'+(TIERS.length?noteList(TIERS,'t'):'<p class="empty">'+ED('tiers-empty','المستويات هتنزل هنا قريب.',1)+'</p>')+'<div class="cta">'+waBtn('',WA_JOIN,'wa-join2','اشترك في العضوية عبر واتساب')+'</div><div class="cap">'+ED('tiers-cap','الزر بيفتح واتساب برسالة جاهزة على رقم البراند، وصاحب البراند بيرد عليك بنفسه.',1)+'</div>';
+  return '<h3 class="g">'+ED('tiers-h','العضويات')+'</h3><p class="txt">'+ED('tiers-p','اشترك في عضوية FOR ME وخد مميزات كل مستوى. صاحب البراند بيحدد المستويات والمميزات.',1)+'</p>'+(TIERS.length?noteList(TIERS,'t'):'<p class="empty">'+ED('tiers-empty','المستويات هتنزل هنا قريب.',1)+'</p>')+'<div class="cta">'+waBtn('',WA_JOIN,'wa-join2','اشترك في العضوية عبر واتساب')+'</div><div class="cap">'+ED('tiers-cap','الزر بيفتح واتساب برسالة جاهزة على رقم البراند، وصاحب البراند بيرد عليك بنفسه.',1)+'</div>';
 }
 function pageContact(){
   return '<h3 class="g">'+ED('contact-h','الطلب والتواصل')+'</h3><p class="txt">'+ED('contact-p2','للطلب أو الاشتراك في العضوية أو أي استفسار، ابعتلنا على واتساب البراند وهنرد عليك:',1)+'</p><div class="cta">'+waBtn('',WA_ORDER,'wa-order','اطلب عبر واتساب')+waBtn('',WA_JOIN,'wa-join','اشترك في العضوية')+'</div><div class="cap">'+ED('wa-cap','واتساب البراند: 0106 453 0408.',1)+'</div>';
@@ -109,7 +109,7 @@ function render(){
   if(r==='/categories')body=pageCats();else if(r.indexOf('/cat/')===0)body=pageCat(r.slice(5));else if(r==='/offers')body=pageOffers();else if(r==='/tiers')body=pageTiers();else if(r==='/contact')body=pageContact();else body=pageHome();
   var on=function(p){return r===p||(p==='/categories'&&r.indexOf('/cat/')===0)?' class="on"':'';};
   var dark=theme!=='light';
-  var html='<div class="sticky"><div class="topbar"><a class="brand" href="#/"><img src="icon-192.png" alt="FOR YOU"><span>FOR YOU</span></a><button class="themebtn" data-act="theme">'+(dark?ICON.sun+'<span>وضع النهار</span>':ICON.moon+'<span>وضع الليل</span>')+'</button></div>'+
+  var html='<div class="sticky"><div class="topbar"><a class="brand" href="#/"><img src="icon-192.png" alt="FOR ME"><span>FOR ME</span></a><button class="themebtn" data-act="theme">'+(dark?ICON.sun+'<span>وضع النهار</span>':ICON.moon+'<span>وضع الليل</span>')+'</button></div>'+
   '<nav class="quicknav"><a'+on('/categories')+' href="#/categories">الفئات</a><a'+on('/offers')+' href="#/offers">العروض</a><a'+on('/tiers')+' href="#/tiers">العضويات</a><a'+on('/contact')+' href="#/contact">الطلب والتواصل</a></nav></div>'+
   '<main>'+body+'</main>'+
   '<nav class="bnav"><a'+(r==='/'?' class="on"':'')+' href="#/">'+ICON.home+'<span>الرئيسية</span></a><a'+on('/categories')+' href="#/categories">'+ICON.grid+'<span>الفئات</span></a><a'+on('/offers')+' href="#/offers">'+ICON.pct+'<span>العروض</span></a><a'+on('/tiers')+' href="#/tiers">'+ICON.user+'<span>العضويات</span></a></nav>'+
