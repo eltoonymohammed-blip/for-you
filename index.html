@@ -36,9 +36,34 @@
   .install .btn-i{display:inline-block;margin-top:12px;background:#f5821f;color:#101014;font-weight:700;font-size:15px;padding:12px 28px;border-radius:13px;border:none;font-family:inherit;cursor:pointer;}
   .install .steps{font-size:13px;color:#9a9aa5;line-height:2;margin-top:10px;text-align:right;}
 
+
+  .offers{width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+  .offer{background:#191920;border-right:4px solid #f5821f;border-radius:14px;padding:13px 14px;}
+  .offer b{font-size:15px;display:block;margin-bottom:5px;} .offer p{font-size:13.5px;color:#c9c9d2;line-height:1.9;white-space:pre-wrap;}
+  .fab{position:fixed;left:18px;bottom:max(18px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:#f5821f;color:#101014;font-size:32px;font-weight:800;border:none;box-shadow:0 6px 22px rgba(0,0,0,.55);display:none;z-index:20;line-height:1;}
+  .badge{position:fixed;top:8px;left:8px;background:#f5821f;color:#101014;font-size:11px;font-weight:800;padding:4px 10px;border-radius:10px;display:none;z-index:20;}
+  .adm{display:none;gap:6px;margin-top:2px;flex-wrap:wrap;}
+  .adm input,.adm textarea{background:#101014;border:1px solid #2c2c36;color:#fdfdf9;border-radius:9px;padding:7px;font-family:inherit;font-size:13px;}
+  .adm input{width:78px;}
+  .adm button{font-family:inherit;border:none;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;background:#22222a;color:#fdfdf9;}
+  .adm button.d{background:#3a1d1d;color:#ff9c9c;}
+  body.admin .adm{display:flex;} body.admin .fab,body.admin .badge{display:block;}
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:30;align-items:flex-end;justify-content:center;}
+  .sheet{background:#191920;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px max(22px,env(safe-area-inset-bottom));max-height:90dvh;overflow:auto;}
+  .sheet h3{font-size:16px;margin-bottom:12px;}
+  .sheet input[type=text],.sheet input[type=number],.sheet input[type=email],.sheet input[type=password],.sheet textarea{width:100%;padding:11px 12px;border:1px solid #2c2c36;border-radius:11px;font-size:15px;font-family:inherit;background:#101014;color:#fdfdf9;margin-bottom:10px;}
+  .sheet textarea{min-height:90px;}
+  .sheet .btn{width:100%;font-family:inherit;border:none;border-radius:12px;font-size:15px;font-weight:700;padding:12px;background:#f5821f;color:#101014;margin-top:2px;}
+  .sheet .btn.g{background:#22222a;color:#fdfdf9;font-weight:600;margin-top:8px;}
+  .tabs{display:flex;gap:8px;margin-bottom:12px;} .tabs button{flex:1;font-family:inherit;border:none;border-radius:10px;padding:10px;background:#22222a;color:#9a9aa5;font-weight:700;} .tabs button.on{background:#f5821f;color:#101014;}
+  .filebtn{display:block;text-align:center;background:#22222a;border:1.5px dashed #3a3a46;border-radius:12px;padding:16px;font-size:14px;color:#9a9aa5;margin-bottom:10px;}
+  #pv{width:100%;max-height:200px;object-fit:cover;border-radius:12px;display:none;margin-bottom:10px;}
+  .msg{font-size:13.5px;min-height:18px;margin:6px 0;color:#9a9aa5;} .msg.ok{color:#25d366;} .msg.err{color:#ff9c9c;}
+  @media (display-mode: standalone){ .install{display:none !important;} }
 </style>
 </head>
 <body>
+  <div class="badge" id="badge">وضع التعديل</div>
   <div class="head">
     <div class="logo"><img src="icon-192.png" alt="FOR YOU"></div>
     <h1>FOR YOU</h1>
@@ -49,56 +74,133 @@
     <br><button class="btn-i" id="install-btn">تثبيت التطبيق</button>
     <div class="steps" id="install-steps"></div>
   </div>
+  <div class="offers" id="offers"></div>
   <div id="status">بنحمّل المنتجات…</div>
   <div class="grid" id="grid"></div>
   <a class="site" href="https://files.instinct.com/6hflmnld0s1g-for-you">الموقع الكامل (أقسام وعروض وعضويات)</a>
   <a class="wa2" id="wa-general" href="#">كلمنا واتساب</a>
-  <a class="owner" href="admin.html">دخول صاحب البراند</a>
-  <script>
-    var RAW='https://raw.githubusercontent.com/eltoonymohammed-blip/for-you/main/';
-    var WA='201064530408';
-    document.getElementById('wa-general').href='https://wa.me/'+WA+'?text='+encodeURIComponent('أهلاً، عندي استفسار عن منتجات FOR YOU');
+  <a class="owner" id="owner" href="#">دخول صاحب البراند</a>
+  <button class="fab" id="fab" aria-label="إضافة">+</button>
 
-    // install prompt
-    var deferredPrompt=null, panel=document.getElementById('install-panel'), steps=document.getElementById('install-steps');
-    var installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
-    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    if(!installed){
-      panel.style.display='block';
-      if(isIOS){
-        document.getElementById('install-btn').style.display='none';
-        steps.innerHTML='من سفاري: دوس زر المشاركة (المربع اللي فيه سهم تحت) ← "إضافة إلى الشاشة الرئيسية" ← "إضافة".';
-      } else {
-        steps.innerHTML='أو يدويًا: من قائمة النقط التلاتة في كروم ← "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".';
-      }
-    }
-    window.addEventListener('beforeinstallprompt', function(e){
-      e.preventDefault(); deferredPrompt=e;
-      if(!installed){ panel.style.display='block'; }
-    });
-    document.getElementById('install-btn').onclick=function(){
-      if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(function(){ deferredPrompt=null; }); }
-      else { steps.scrollIntoView({behavior:'smooth'}); }
-    };
-    if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
-    fetch('https://firestore.googleapis.com/v1/projects/for-you-bc7f8/databases/(default)/documents/products?pageSize=100&key=AIzaSyB1G3IUyjPklP1-eEzQ4SoBvxQmK-CsNtA').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
-      var items=(d.documents||[]).map(function(x){var f=x.fields||{};return {name:(f.name||{}).stringValue||'', price:Number((f.price||{}).integerValue||(f.price||{}).doubleValue||0), img:(f.img||{}).stringValue||''};}).filter(function(p){return p.name;});
-      items.sort(function(a,b){return 0;});
-      var st=document.getElementById('status'), g=document.getElementById('grid');
-      st.style.display='none';
-      if(!items||!items.length){st.style.display='block';st.className='empty';st.textContent='المنتجات جاية في الطريق — أول ما تنزل هتلاقيها هنا على طول.';return;}
-      items.forEach(function(p){
-        var c=document.createElement('div');c.className='card';
-        var img=document.createElement('img');img.src=p.img;img.alt=p.name;img.loading='lazy';
-        var info=document.createElement('div');info.className='info';
-        var n=document.createElement('div');n.className='name';n.textContent=p.name;
-        var pr=document.createElement('div');pr.className='price';pr.textContent=p.price+' جنيه';
-        var a=document.createElement('a');a.className='order';a.textContent='اطلب واتساب';
-        a.href='https://wa.me/'+WA+'?text='+encodeURIComponent('عايز أطلب: '+p.name+' ('+p.price+' جنيه)');
-        info.appendChild(n);info.appendChild(pr);info.appendChild(a);
-        c.appendChild(img);c.appendChild(info);g.appendChild(c);
-      });
-    }).catch(function(){var st=document.getElementById('status');st.textContent='المنتجات جاية في الطريق — أول ما تنزل هتلاقيها هنا على طول.';st.className='empty';});
-  </script>
+  <div class="sheet-bg" id="login-bg"><div class="sheet">
+    <h3>دخول صاحب البراند</h3>
+    <input type="email" id="em" placeholder="الإيميل" dir="ltr" style="text-align:left">
+    <input type="password" id="pw" placeholder="كلمة السر" dir="ltr" style="text-align:left">
+    <p class="msg" id="lmsg"></p>
+    <button class="btn" id="lbtn">دخول</button>
+    <button class="btn g" id="lclose">إغلاق</button>
+  </div></div>
+
+  <div class="sheet-bg" id="add-bg"><div class="sheet">
+    <div class="tabs"><button id="tab-p" class="on">منتج</button><button id="tab-o">عرض / قسم / ميزة عضوية</button></div>
+    <div id="f-p">
+      <label for="file" class="filebtn" id="flabel">اختار صورة المنتج من الاستوديو</label>
+      <input type="file" id="file" accept="image/*" style="display:none">
+      <img id="pv" alt="">
+      <input type="text" id="pn" placeholder="اسم المنتج">
+      <input type="number" id="pp" placeholder="السعر بالجنيه" min="0" inputmode="numeric">
+    </div>
+    <div id="f-o" style="display:none">
+      <input type="text" id="ot" placeholder="العنوان (مثال: عرض الجمعة / ميزة العضوية)">
+      <textarea id="ox" placeholder="التفاصيل"></textarea>
+    </div>
+    <p class="msg" id="amsg"></p>
+    <button class="btn" id="abtn">إضافة</button>
+    <button class="btn g" id="aclose">إغلاق</button>
+    <button class="btn g" id="logout">تسجيل خروج من الموبايل ده</button>
+  </div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+var WA='201064530408', ADMIN='eltoonymohammed@gmail.com';
+var $=function(i){return document.getElementById(i);};
+$('wa-general').href='https://wa.me/'+WA+'?text='+encodeURIComponent('أهلاً، عندي استفسار عن منتجات FOR YOU');
+var deferredPrompt=null, panel=$('install-panel'), steps=$('install-steps');
+var installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(!installed){
+  panel.style.display='block';
+  if(isIOS){$('install-btn').style.display='none';steps.innerHTML='من سفاري: دوس زر المشاركة (المربع اللي فيه سهم تحت) ← "إضافة إلى الشاشة الرئيسية" ← "إضافة".';}
+  else steps.innerHTML='أو يدويًا: من قائمة النقط التلاتة في كروم ← "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".';
+}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;if(!installed)panel.style.display='block';});
+$('install-btn').onclick=function(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(function(){deferredPrompt=null;});}else steps.scrollIntoView({behavior:'smooth'});};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+
+firebase.initializeApp({apiKey:"AIzaSyB1G3IUyjPklP1-eEzQ4SoBvxQmK-CsNtA",authDomain:"for-you-bc7f8.firebaseapp.com",projectId:"for-you-bc7f8",storageBucket:"for-you-bc7f8.firebasestorage.app",messagingSenderId:"119454417666",appId:"1:119454417666:web:f8b37fc58b78152099381b"});
+var auth=firebase.auth(), db=firebase.firestore(), isAdmin=false, DOCS=[];
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+auth.onAuthStateChanged(function(u){
+  isAdmin=!!(u&&u.email===ADMIN);
+  document.body.classList.toggle('admin',isAdmin);
+  $('owner').style.display=isAdmin?'none':'inline-block';
+  if(isAdmin)$('login-bg').style.display='none';
+  render();
+});
+function show(id,on){$(id).style.display=on?'flex':'none';}
+$('owner').onclick=function(e){e.preventDefault();show('login-bg',true);};
+$('lclose').onclick=function(){show('login-bg',false);};
+$('lbtn').onclick=function(){
+  var em=$('em').value.trim(),pw=$('pw').value;if(!em||!pw){say('lmsg','اكتب الإيميل وكلمة السر','err');return;}
+  $('lbtn').disabled=true;say('lmsg','بنسجل الدخول…');
+  auth.signInWithEmailAndPassword(em,pw).then(function(){$('lbtn').disabled=false;say('lmsg','');}).catch(function(e){$('lbtn').disabled=false;say('lmsg',(e.code==='auth/invalid-credential'||e.code==='auth/wrong-password')?'الإيميل أو كلمة السر غلط':'مشكلة: '+e.code,'err');});
+};
+function say(id,t,c){var e=$(id);e.textContent=t;e.className='msg '+(c||'');}
+$('fab').onclick=function(){show('add-bg',true);};
+$('aclose').onclick=function(){show('add-bg',false);};
+$('logout').onclick=function(){auth.signOut();show('add-bg',false);};
+var mode='p';
+function setMode(m){mode=m;$('f-p').style.display=m==='p'?'block':'none';$('f-o').style.display=m==='o'?'block':'none';$('tab-p').className=m==='p'?'on':'';$('tab-o').className=m==='o'?'on':'';say('amsg','');}
+$('tab-p').onclick=function(){setMode('p');};$('tab-o').onclick=function(){setMode('o');};
+$('file').onchange=function(e){var f=e.target.files[0];if(!f)return;$('flabel').textContent=f.name;var rd=new FileReader();rd.onload=function(){$('pv').src=rd.result;$('pv').style.display='block';};rd.readAsDataURL(f);};
+function resize(f,cb,errcb){
+  var img=new Image();
+  img.onload=function(){var cv=document.createElement('canvas'),M=900,w=img.width,h=img.height;if(w>M||h>M){var s=Math.min(M/w,M/h);w=Math.round(w*s);h=Math.round(h*s);}cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);var d=cv.toDataURL('image/jpeg',0.8);if(d.length>950000)errcb('الصورة كبيرة أوي — جرب صورة أصغر');else cb(d);};
+  img.onerror=function(){errcb('الصورة مش واضحة — جرب تانية');};
+  var rd=new FileReader();rd.onload=function(){img.src=rd.result;};rd.readAsDataURL(f);
+}
+function done(){say('amsg','اتضاف ✓ ظهر للزوار على طول','ok');$('abtn').disabled=false;['pn','pp','ot','ox'].forEach(function(i){$(i).value='';});$('file').value='';$('pv').style.display='none';$('flabel').textContent='اختار صورة المنتج من الاستوديو';}
+function fail(e){say('amsg',typeof e==='string'?e:'الحفظ مفشلش: '+(e&&e.code||''),'err');$('abtn').disabled=false;}
+$('abtn').onclick=function(){
+  var ts=firebase.firestore.FieldValue.serverTimestamp();
+  if(mode==='p'){
+    var f=$('file').files[0],n=$('pn').value.trim(),p=Number($('pp').value);
+    if(!f)return say('amsg','اختار صورة الأول','err');if(!n)return say('amsg','اكتب اسم المنتج','err');if(!(p>0))return say('amsg','اكتب السعر','err');
+    $('abtn').disabled=true;say('amsg','بنرفع…');
+    resize(f,function(d){db.collection('products').add({kind:'product',name:n,price:p,img:d,ts:ts}).then(done).catch(fail);},fail);
+  }else{
+    var t=$('ot').value.trim(),x=$('ox').value.trim();
+    if(!t)return say('amsg','اكتب العنوان','err');
+    $('abtn').disabled=true;say('amsg','بنحفظ…');
+    db.collection('products').add({kind:'offer',name:t,text:x,ts:ts}).then(done).catch(fail);
+  }
+};
+function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function render(){
+  var og=$('offers'),g=$('grid'),st=$('status');og.innerHTML='';g.innerHTML='';
+  var offers=DOCS.filter(function(d){return d.data().kind==='offer';}),prods=DOCS.filter(function(d){return d.data().kind!=='offer'&&d.data().name;});
+  offers.forEach(function(d){
+    var o=d.data(),c=mk('div','offer');c.appendChild(mk('b',null,o.name));if(o.text)c.appendChild(mk('p',null,o.text));
+    var a=mk('div','adm');var del=mk('button','d','مسح');del.onclick=function(){if(confirm('تمسح "'+o.name+'"؟'))d.ref.delete();};
+    var ed=mk('button',null,'تعديل النص');ed.onclick=function(){var t=prompt('العنوان',o.name);if(t===null)return;var x=prompt('التفاصيل',o.text||'');if(x===null)return;d.ref.update({name:t.trim()||o.name,text:x.trim()});};
+    a.appendChild(ed);a.appendChild(del);c.appendChild(a);og.appendChild(c);
+  });
+  if(!prods.length){st.style.display='block';st.className='empty';st.textContent=isAdmin?'لسه مفيش منتجات — دوس + وضيف أول واحد.':'المنتجات جاية في الطريق — أول ما تنزل هتلاقيها هنا على طول.';if(!DOCS.loaded&&!DOCS.length&&!window._got){st.className='';st.textContent='بنحمّل المنتجات…';}return;}
+  st.style.display='none';
+  prods.forEach(function(d){
+    var p=d.data(),c=mk('div','card'),im=mk('img');im.src=p.img;im.alt=p.name;im.loading='lazy';
+    var info=mk('div','info');info.appendChild(mk('div','name',p.name));info.appendChild(mk('div','price',p.price+' جنيه'));
+    var a=mk('a','order','اطلب واتساب');a.href='https://wa.me/'+WA+'?text='+encodeURIComponent('عايز أطلب: '+p.name+' ('+p.price+' جنيه)');info.appendChild(a);
+    var ad=mk('div','adm'),inp=mk('input');inp.type='number';inp.value=p.price;inp.min='0';inp.setAttribute('inputmode','numeric');
+    var sv=mk('button',null,'حفظ السعر');sv.onclick=function(){var v=Number(inp.value);if(!(v>0))return;sv.disabled=true;d.ref.update({price:v}).then(function(){sv.disabled=false;sv.textContent='اتحفظ ✓';setTimeout(function(){sv.textContent='حفظ السعر';},1500);});};
+    var del=mk('button','d','مسح');del.onclick=function(){if(confirm('تمسح "'+p.name+'" نهائي؟'))d.ref.delete();};
+    ad.appendChild(inp);ad.appendChild(sv);ad.appendChild(del);info.appendChild(ad);
+    c.appendChild(im);c.appendChild(info);g.appendChild(c);
+  });
+}
+db.collection('products').orderBy('ts','desc').onSnapshot(function(qs){window._got=true;DOCS=qs.docs;render();},function(){window._got=true;render();});
+</script>
 </body>
 </html>
