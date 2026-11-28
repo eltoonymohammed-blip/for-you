@@ -16,9 +16,7 @@
   button.ghost{background:#22222a;color:#fdfdf9;font-weight:600;}
   button.danger{background:#3a1d1d;color:#ff9c9c;font-size:13px;padding:8px 12px;}
   button:disabled{opacity:.5;}
-  input[type=text],input[type=number]{width:100%;padding:11px 12px;border:1px solid #2c2c36;border-radius:11px;font-size:15px;font-family:inherit;background:#101014;color:#fdfdf9;margin-bottom:10px;}
-  label{display:block;font-size:13px;color:#9a9aa5;margin:10px 0 6px;}
-  .code{font-size:34px;font-weight:800;letter-spacing:4px;text-align:center;background:#101014;border:1.5px dashed #f5821f;border-radius:14px;padding:16px;margin:14px 0;direction:ltr;}
+  input[type=text],input[type=number],input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #2c2c36;border-radius:11px;font-size:15px;font-family:inherit;background:#101014;color:#fdfdf9;margin-bottom:10px;}
   .hint{font-size:13px;color:#9a9aa5;line-height:1.9;}
   .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #22222a;}
   .row:last-child{border-bottom:none;}
@@ -27,27 +25,24 @@
   .row input[type=number]{width:86px;margin:0;padding:8px;font-size:14px;}
   .row button{font-size:13px;padding:8px 12px;}
   #preview{width:100%;max-height:240px;object-fit:cover;border-radius:12px;display:none;margin:10px 0;background:#22222a;}
-  #msg{font-size:13.5px;margin:10px 0;min-height:18px;}
   .ok{color:#25d366;} .err{color:#ff9c9c;} .mut{color:#9a9aa5;}
+  .msg{font-size:13.5px;margin:10px 0;min-height:18px;}
   .filebtn{display:block;text-align:center;background:#22222a;border:1.5px dashed #3a3a46;border-radius:12px;padding:16px;font-size:14px;color:#9a9aa5;cursor:pointer;}
-  .back{align-self:flex-start;color:#9a9aa5;font-size:13px;text-decoration:none;margin-bottom:14px;display:inline-block;}
+  .back{color:#9a9aa5;font-size:13px;text-decoration:none;margin-bottom:14px;display:inline-block;}
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="index.html">→ رجوع للمتجر</a>
   <h1>إدارة منتجات FOR YOU</h1>
-  <p class="sub">أضف منتج بصورته وسعره، أو عدّل سعر أي منتج — التغيير بيظهر لكل الزوار خلال دقيقة.</p>
+  <p class="sub">أضف منتج بصورته وسعره، أو عدّل سعر أي منتج — التغيير بيظهر لكل الزوار في ثواني.</p>
 
   <div class="panel" id="login-panel">
-    <p class="hint" id="login-hint">سجّل دخول بحساب GitHub بتاعك مرة واحدة على الموبايل ده. مفيش باسورد ومفيش كود يتبعت لحد — هيطلعلك كود تكتبه في صفحة GitHub نفسها.</p>
-    <div id="code-box" style="display:none">
-      <div class="code" id="user-code"></div>
-      <p class="hint">١) دوس الزر اللي تحت هيفتح صفحة GitHub<br>٢) اكتب الكود ده هناك ووافق على FOR YOU<br>٣) ارجع هنا — هنكمل لوحدنا</p>
-      <a id="open-gh" href="https://github.com/login/device" target="_blank" style="text-decoration:none"><button style="width:100%;margin-top:10px">افتح صفحة GitHub</button></a>
-    </div>
-    <button id="login-btn" style="width:100%;margin-top:12px">دخول بحساب GitHub</button>
-    <p id="login-msg" class="mut"></p>
+    <p class="hint">سجّل دخول بحساب الأدمن بتاعك مرة واحدة على الموبايل ده.</p>
+    <input type="email" id="email" placeholder="الإيميل" dir="ltr" style="text-align:left">
+    <input type="password" id="pass" placeholder="كلمة السر" dir="ltr" style="text-align:left">
+    <button id="login-btn" style="width:100%">دخول</button>
+    <p id="login-msg" class="msg mut"></p>
   </div>
 
   <div id="app" style="display:none">
@@ -59,7 +54,7 @@
       <input type="text" id="p-name" placeholder="اسم المنتج (مثال: هودي أوفرسايز أسود)">
       <input type="number" id="p-price" placeholder="السعر بالجنيه" min="0" inputmode="numeric">
       <button id="add-btn" style="width:100%">إضافة المنتج</button>
-      <p id="add-msg" class="mut"></p>
+      <p id="add-msg" class="msg mut"></p>
     </div>
     <div class="panel">
       <b style="font-size:15px">المنتجات الحالية</b>
@@ -67,92 +62,58 @@
     </div>
     <button class="ghost" id="logout-btn" style="width:100%">تسجيل خروج من الموبايل ده</button>
   </div>
-  <p id="msg"></p>
 </div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-var CLIENT_ID='Ov23liCQYU0A176v5qWC';
-var REPO='https://api.github.com/repos/eltoonymohammed-blip/for-you';
-var RAW='https://raw.githubusercontent.com/eltoonymohammed-blip/for-you/main/';
-var tok=localStorage.getItem('fy-gh-token');
+var firebaseConfig = {apiKey:"AIzaSyB1G3IUyjPklP1-eEzQ4SoBvxQmK-CsNtA",authDomain:"for-you-bc7f8.firebaseapp.com",projectId:"for-you-bc7f8",storageBucket:"for-you-bc7f8.firebasestorage.app",messagingSenderId:"119454417666",appId:"1:119454417666:web:f8b37fc58b78152099381b"};
+firebase.initializeApp(firebaseConfig);
+var auth=firebase.auth(), db=firebase.firestore();
 var $=function(id){return document.getElementById(id);};
-function say(id,t,cls){var e=$(id);e.textContent=t;e.className=cls||'mut';}
-
-function login(){
-  $('login-btn').disabled=true; say('login-msg','بنجهّز كود الدخول…');
-  fetch('https://github.com/login/device/code',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},body:'client_id='+CLIENT_ID+'&scope=public_repo'})
-  .then(function(r){return r.json();}).then(function(d){
-    if(d.error){say('login-msg','حصلت مشكلة: '+d.error,'err');$('login-btn').disabled=false;return;}
-    $('code-box').style.display='block';$('user-code').textContent=d.user_code;$('login-btn').style.display='none';
-    say('login-msg','مستنيين الموافقة من صفحة GitHub…');
-    poll(d.device_code,(d.interval||5)*1000);
-  }).catch(function(){say('login-msg','النت قطع — جرب تاني','err');$('login-btn').disabled=false;});
-}
-function poll(dc,ms){
-  setTimeout(function(){
-    fetch('https://github.com/login/oauth/access_token',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},body:'client_id='+CLIENT_ID+'&device_code='+dc+'&grant_type=urn:ietf:params:oauth:grant-type:device_code'})
-    .then(function(r){return r.json();}).then(function(d){
-      if(d.access_token){tok=d.access_token;localStorage.setItem('fy-gh-token',tok);showApp();}
-      else if(d.error==='authorization_pending'||d.error==='slow_down'){poll(dc,ms+1000);}
-      else{say('login-msg','الموافقة مكملتش ('+d.error+') — جرب تاني','err');$('login-btn').style.display='block';$('login-btn').disabled=false;$('code-box').style.display='none';}
-    }).catch(function(){poll(dc,ms);});
-  },ms);
-}
-function gh(path,method,body){
-  return fetch(REPO+path,{method:method,headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json();});
-}
-function loadProducts(){
-  return gh('/contents/products.json','GET').then(function(d){
-    if(d.sha){var json=decodeURIComponent(escape(atob(d.content.replace(/\n/g,''))));return {sha:d.sha,items:JSON.parse(json)};}
-    return {sha:null,items:[]};
+function say(id,t,c){var e=$(id);e.textContent=t;e.className='msg '+(c||'mut');}
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+auth.onAuthStateChanged(function(u){
+  if(u && u.email==='eltoonymohammed@gmail.com'){ $('login-panel').style.display='none'; $('app').style.display='block'; loadList(); }
+  else { $('login-panel').style.display='block'; $('app').style.display='none'; }
+});
+$('login-btn').onclick=function(){
+  var em=$('email').value.trim(), pw=$('pass').value;
+  if(!em||!pw){say('login-msg','اكتب الإيميل وكلمة السر','err');return;}
+  $('login-btn').disabled=true; say('login-msg','بنسجل الدخول…');
+  var fn = (location.hash==='#setup') ? auth.createUserWithEmailAndPassword(em,pw) : auth.signInWithEmailAndPassword(em,pw);
+  fn.catch(function(e){
+    $('login-btn').disabled=false;
+    say('login-msg', e.code==='auth/invalid-credential'||e.code==='auth/wrong-password' ? 'الإيميل أو كلمة السر غلط' : 'مشكلة: '+e.code, 'err');
   });
+};
+$('logout-btn').onclick=function(){auth.signOut();};
+function loadList(){
+  db.collection('products').orderBy('ts','desc').get().then(function(qs){
+    var el=$('list');el.innerHTML='';
+    if(qs.empty){el.innerHTML='<p class="mut" style="padding:12px 0">لسه مفيش منتجات — أضف أول واحد فوق.</p>';return;}
+    qs.forEach(function(doc){
+      var p=doc.data();
+      var r=document.createElement('div');r.className='row';
+      var im=document.createElement('img');im.src=p.img;im.alt='';
+      var nm=document.createElement('div');nm.className='nm';nm.textContent=p.name;
+      var inp=document.createElement('input');inp.type='number';inp.value=p.price;inp.min='0';
+      var sv=document.createElement('button');sv.textContent='حفظ';sv.className='ghost';
+      sv.onclick=function(){
+        sv.disabled=true;
+        doc.ref.update({price:Number(inp.value)||0}).then(function(){say('add-msg','السعر اتحفظ ✓','ok');sv.disabled=false;}).catch(function(){say('add-msg','الحفظ مفشلش — جرب تاني','err');sv.disabled=false;});
+      };
+      var del=document.createElement('button');del.textContent='مسح';del.className='danger';
+      del.onclick=function(){
+        if(!confirm('تمسح "'+p.name+'" نهائي؟'))return;
+        del.disabled=true;
+        doc.ref.delete().then(function(){r.remove();}).catch(function(){say('add-msg','المسح مفشلش','err');del.disabled=false;});
+      };
+      r.appendChild(im);r.appendChild(nm);r.appendChild(inp);r.appendChild(sv);r.appendChild(del);
+      el.appendChild(r);
+    });
+  }).catch(function(){$('list').innerHTML='<p class="err" style="padding:12px 0">مشكلة في التحميل.</p>';});
 }
-function commitAll(items,imgB64,imgPath,message){
-  return gh('/git/ref/heads/main','GET').then(function(ref){
-    var base=ref.object.sha;
-    var tree=[{path:'products.json',mode:'100644',type:'blob',content:JSON.stringify(items)}];
-    var makeTree=function(imgSha){
-      if(imgSha)tree.push({path:imgPath,mode:'100644',type:'blob',sha:imgSha});
-      return gh('/git/trees','POST',{base_tree:base,tree:tree}).then(function(t){
-        return gh('/git/commits','POST',{message:message,tree:t.sha,parents:[base]}).then(function(c){
-          return fetch(REPO+'/git/refs/heads/main',{method:'PATCH',headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({sha:c.sha})});
-        });
-      });
-    };
-    if(imgB64){return gh('/git/blobs','POST',{content:imgB64,encoding:'base64'}).then(function(b){return makeTree(b.sha);});}
-    return makeTree(null);
-  });
-}
-function renderList(data){
-  var el=$('list');el.innerHTML='';
-  if(!data.items.length){el.innerHTML='<p class="mut" style="padding:12px 0">لسه مفيش منتجات — أضف أول واحد فوق.</p>';return;}
-  data.items.forEach(function(p,i){
-    var r=document.createElement('div');r.className='row';
-    var im=document.createElement('img');im.src=RAW+p.img;im.alt='';
-    var nm=document.createElement('div');nm.className='nm';nm.textContent=p.name;
-    var inp=document.createElement('input');inp.type='number';inp.value=p.price;inp.min='0';
-    var sv=document.createElement('button');sv.textContent='حفظ';sv.className='ghost';
-    sv.onclick=function(){
-      sv.disabled=true;say('msg','بنحفظ السعر الجديد…');
-      data.items[i].price=Number(inp.value)||0;
-      commitAll(data.items,null,null,'سعر جديد: '+p.name).then(function(){say('msg','اتحفظ ✓ هيظهر للزوار خلال دقيقة','ok');renderList({sha:null,items:data.items});sv.disabled=false;}).catch(function(){say('msg','الحفظ مفشلش — جرب تاني','err');sv.disabled=false;});
-    };
-    var del=document.createElement('button');del.textContent='مسح';del.className='danger';
-    del.onclick=function(){
-      if(!confirm('تمسح "'+p.name+'" نهائي؟'))return;
-      del.disabled=true;say('msg','بنمسح…');
-      data.items.splice(i,1);
-      commitAll(data.items,null,null,'مسح منتج: '+p.name).then(function(){say('msg','اتمسح ✓','ok');renderList({sha:null,items:data.items});}).catch(function(){say('msg','المسح مفشلش — جرب تاني','err');del.disabled=false;});
-    };
-    r.appendChild(im);r.appendChild(nm);r.appendChild(inp);r.appendChild(sv);r.appendChild(del);
-    el.appendChild(r);
-  });
-}
-function showApp(){
-  $('login-panel').style.display='none';$('app').style.display='block';
-  loadProducts().then(renderList).catch(function(){$('list').innerHTML='<p class="err" style="padding:12px 0">مشكلة في التحميل — اعمل تسجيل خروج وادخل تاني.</p>';});
-}
-$('login-btn').onclick=login;
-$('logout-btn').onclick=function(){localStorage.removeItem('fy-gh-token');location.reload();};
 $('img-input').onchange=function(e){
   var f=e.target.files[0];if(!f)return;
   $('file-label').textContent=f.name;
@@ -168,24 +129,20 @@ $('add-btn').onclick=function(){
   $('add-btn').disabled=true;say('add-msg','بنرفع الصورة والمنتج…');
   var img=new Image();
   img.onload=function(){
-    var cv=document.createElement('canvas');var M=1200;var w=img.width,h=img.height;
+    var cv=document.createElement('canvas');var M=900;var w=img.width,h=img.height;
     if(w>M||h>M){var s=Math.min(M/w,M/h);w=Math.round(w*s);h=Math.round(h*s);}
     cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
-    var b64=cv.toDataURL('image/jpeg',0.85).split(',')[1];
-    var id='p-'+Date.now();
-    loadProducts().then(function(data){
-      data.items.unshift({id:id,name:name,price:price,img:'products/'+id+'.jpg'});
-      commitAll(data.items,b64,'products/'+id+'.jpg','منتج جديد: '+name).then(function(){
-        say('add-msg','اتضاف ✓ هيظهر في المتجر خلال دقيقة','ok');
-        $('p-name').value='';$('p-price').value='';$('img-input').value='';$('preview').style.display='none';$('file-label').textContent='اختار صورة المنتج من الاستوديو';
-        renderList({sha:null,items:data.items});$('add-btn').disabled=false;
-      }).catch(function(){say('add-msg','الرفع مفشلش — جرب تاني','err');$('add-btn').disabled=false;});
-    }).catch(function(){say('add-msg','الرفع مفشلش — جرب تاني','err');$('add-btn').disabled=false;});
+    var dataUrl=cv.toDataURL('image/jpeg',0.8);
+    if(dataUrl.length>950000){say('add-msg','الصورة كبيرة أوي — جرب صورة أصغر أو خد سكرينشوت ليها','err');$('add-btn').disabled=false;return;}
+    db.collection('products').add({name:name,price:price,img:dataUrl,ts:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){
+      say('add-msg','اتضاف ✓ ظهر في المتجر على طول','ok');
+      $('p-name').value='';$('p-price').value='';$('img-input').value='';$('preview').style.display='none';$('file-label').textContent='اختار صورة المنتج من الاستوديو';
+      loadList();$('add-btn').disabled=false;
+    }).catch(function(e){say('add-msg','الحفظ مفشلش: '+e.code,'err');$('add-btn').disabled=false;});
   };
   img.onerror=function(){say('add-msg','الصورة مش واضحة — جرب صورة تانية','err');$('add-btn').disabled=false;};
   var rd=new FileReader();rd.onload=function(){img.src=rd.result;};rd.readAsDataURL(f);
 };
-if(tok){showApp();}
 </script>
 </body>
 </html>
