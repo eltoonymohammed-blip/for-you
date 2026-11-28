@@ -81,13 +81,15 @@
       else { steps.scrollIntoView({behavior:'smooth'}); }
     };
     if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
-    fetch(RAW+'products.json?t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(items){
+    fetch('https://firestore.googleapis.com/v1/projects/for-you-bc7f8/databases/(default)/documents/products?pageSize=100&key=AIzaSyB1G3IUyjPklP1-eEzQ4SoBvxQmK-CsNtA').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+      var items=(d.documents||[]).map(function(x){var f=x.fields||{};return {name:(f.name||{}).stringValue||'', price:Number((f.price||{}).integerValue||(f.price||{}).doubleValue||0), img:(f.img||{}).stringValue||''};}).filter(function(p){return p.name;});
+      items.sort(function(a,b){return 0;});
       var st=document.getElementById('status'), g=document.getElementById('grid');
       st.style.display='none';
       if(!items||!items.length){st.style.display='block';st.className='empty';st.textContent='المنتجات جاية في الطريق — أول ما تنزل هتلاقيها هنا على طول.';return;}
       items.forEach(function(p){
         var c=document.createElement('div');c.className='card';
-        var img=document.createElement('img');img.src=RAW+p.img;img.alt=p.name;img.loading='lazy';
+        var img=document.createElement('img');img.src=p.img;img.alt=p.name;img.loading='lazy';
         var info=document.createElement('div');info.className='info';
         var n=document.createElement('div');n.className='name';n.textContent=p.name;
         var pr=document.createElement('div');pr.className='price';pr.textContent=p.price+' جنيه';
