@@ -13,24 +13,58 @@
 <meta name="theme-color" content="#101014">
 <style>
   *{box-sizing:border-box;margin:0;}
-  body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#101014;color:#fdfdf9;font-family:"Segoe UI",Tahoma,Arial,sans-serif;}
-  .logo{width:120px;height:120px;border-radius:28px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.45);}
+  body{min-height:100dvh;background:#101014;color:#fdfdf9;font-family:"Segoe UI",Tahoma,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 16px 40px;}
+  .head{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:26px;}
+  .logo{width:96px;height:96px;border-radius:24px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.45);}
   .logo img{width:100%;height:100%;display:block;}
-  h1{font-size:26px;letter-spacing:3px;font-weight:800;}
-  p{font-size:14px;color:#9a9aa5;}
-  a.btn{display:inline-block;background:#f5821f;color:#101014;font-weight:700;font-size:16px;padding:13px 34px;border-radius:14px;text-decoration:none;}
+  h1{font-size:24px;letter-spacing:3px;font-weight:800;}
+  .sub{font-size:13.5px;color:#9a9aa5;}
+  .grid{width:100%;max-width:520px;display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .card{background:#191920;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;}
+  .card img{width:100%;aspect-ratio:1;object-fit:cover;background:#22222a;display:block;}
+  .card .info{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;}
+  .name{font-size:14.5px;font-weight:700;}
+  .price{font-size:14px;color:#f5821f;font-weight:700;}
+  .order{display:inline-block;text-align:center;background:#25d366;color:#0b1f13;font-weight:700;font-size:13.5px;padding:9px 10px;border-radius:11px;text-decoration:none;}
+  .empty{color:#9a9aa5;font-size:14px;text-align:center;line-height:1.9;padding:30px 10px;}
+  .site{display:inline-block;margin-top:26px;background:#f5821f;color:#101014;font-weight:700;font-size:15px;padding:13px 30px;border-radius:14px;text-decoration:none;}
+  .wa2{display:inline-block;margin-top:12px;background:transparent;color:#25d366;border:1.5px solid #25d366;font-weight:700;font-size:14px;padding:11px 26px;border-radius:14px;text-decoration:none;}
+  .owner{margin-top:34px;font-size:12px;color:#55555f;text-decoration:none;}
+  #status{color:#9a9aa5;font-size:13px;margin:8px 0;}
 </style>
 </head>
 <body>
-  <div class="logo"><img src="icon-192.png" alt="FOR YOU"></div>
-  <h1>FOR YOU</h1>
-  <p>براند لبس متكامل</p>
-  <a class="btn" id="go" href="https://files.instinct.com/6hflmnld0s1g-for-you">افتح الموقع</a>
+  <div class="head">
+    <div class="logo"><img src="icon-192.png" alt="FOR YOU"></div>
+    <h1>FOR YOU</h1>
+    <p class="sub">براند لبس متكامل — تيشيرتات وهوديز وجواكيت وبناطيل</p>
+  </div>
+  <div id="status">بنحمّل المنتجات…</div>
+  <div class="grid" id="grid"></div>
+  <a class="site" href="https://files.instinct.com/6hflmnld0s1g-for-you">الموقع الكامل (أقسام وعروض وعضويات)</a>
+  <a class="wa2" id="wa-general" href="#">كلمنا واتساب</a>
+  <a class="owner" href="admin.html">دخول صاحب البراند</a>
   <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
-    if (new URLSearchParams(location.search).get('stay') !== '1') {
-      setTimeout(() => { location.replace('https://files.instinct.com/6hflmnld0s1g-for-you'); }, 400);
-    }
+    var RAW='https://raw.githubusercontent.com/eltoonymohammed-blip/for-you/main/';
+    var WA='201064530408';
+    document.getElementById('wa-general').href='https://wa.me/'+WA+'?text='+encodeURIComponent('أهلاً، عندي استفسار عن منتجات FOR YOU');
+    if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+    fetch(RAW+'products.json?t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(items){
+      var st=document.getElementById('status'), g=document.getElementById('grid');
+      st.style.display='none';
+      if(!items||!items.length){st.style.display='block';st.className='empty';st.textContent='المنتجات جاية في الطريق — أول ما تنزل هتلاقيها هنا على طول.';return;}
+      items.forEach(function(p){
+        var c=document.createElement('div');c.className='card';
+        var img=document.createElement('img');img.src=RAW+p.img;img.alt=p.name;img.loading='lazy';
+        var info=document.createElement('div');info.className='info';
+        var n=document.createElement('div');n.className='name';n.textContent=p.name;
+        var pr=document.createElement('div');pr.className='price';pr.textContent=p.price+' جنيه';
+        var a=document.createElement('a');a.className='order';a.textContent='اطلب واتساب';
+        a.href='https://wa.me/'+WA+'?text='+encodeURIComponent('عايز أطلب: '+p.name+' ('+p.price+' جنيه)');
+        info.appendChild(n);info.appendChild(pr);info.appendChild(a);
+        c.appendChild(img);c.appendChild(info);g.appendChild(c);
+      });
+    }).catch(function(){var st=document.getElementById('status');st.textContent='المنتجات جاية في الطريق — أول ما تنزل هتلاقيها هنا على طول.';st.className='empty';});
   </script>
 </body>
 </html>
