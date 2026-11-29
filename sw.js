@@ -1,5 +1,5 @@
-var C='foryou-v7';
-self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(['./','index.html','manifest.json','icon-192.png','apple-touch-icon.png','icon-512.png']);}).catch(function(){}));});
+var C='foryou-v8';
+self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(['./','index.html','manifest.json','icon-192.png','apple-touch-icon.png','icon-512.png','logo-header.png']);}).catch(function(){}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n!==C;}).map(function(n){return caches.delete(n);}));}).then(function(){return self.clients.claim();}));});
 self.addEventListener('fetch',function(e){
   var r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
