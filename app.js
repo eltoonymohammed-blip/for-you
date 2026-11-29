@@ -25,13 +25,28 @@ firebase.initializeApp(firebaseConfig);
 var auth=firebase.auth(), db=firebase.firestore(), col=db.collection('products');
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 var isAdmin=false, loaded=false, seeded=false, CFG={}, PRODS=[], OFFERS=[], TIERS=[], CATS=[], hasCatDocs=false, slide=0;
+// ---- roles & permissions ----
+var isOwner=false, STAFF=null, PERMS={}, NOACCESS=false;
+var PERM_DEFS=[['p_products','المنتجات والأسعار والصور'],['p_stock','المقاسات والمخزون'],['p_offers','العروض'],['p_tiers','العضويات'],['p_text','نصوص وصور الموقع']];
+function can(p){return isOwner||!!(STAFF&&PERMS[p]);}
+function permAny(){if(isOwner)return true;for(var i=0;i<PERM_DEFS.length;i++){if(PERMS[PERM_DEFS[i][0].slice(2)])return true;}return false;}
+function normPerms(d){var o={};PERM_DEFS.forEach(function(x){o[x[0].slice(2)]=!!(d&&d[x[0]]===true);});return o;}
+function refreshAdmin(){isAdmin=!!auth.currentUser&&permAny();applyTheme();render();}
+function loadPerms(u){
+  db.collection('admins').doc(u.uid).get().then(function(s){
+    if(s.exists&&s.data().active===true){STAFF=s.data();PERMS=normPerms(s.data());NOACCESS=false;}
+    else{STAFF=null;PERMS={};NOACCESS=true;}
+    refreshAdmin();
+  }).catch(function(){STAFF=null;PERMS={};NOACCESS=true;refreshAdmin();});
+}
+function randPass(){var a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%',s='',b,i;try{b=new Uint32Array(24);crypto.getRandomValues(b);}catch(e){b=[];for(i=0;i<24;i++)b.push(Math.floor(Math.random()*4294967296));}for(i=0;i<24;i++)s+=a[b[i]%a.length];return s;}
 function TS(){return firebase.firestore.FieldValue.serverTimestamp();}
 function T(k,d){return CFG.hasOwnProperty(k)?CFG[k]:d;}
 function ED(k,d,ml){return '<span class="ed" data-k="'+k+'" data-d="'+esc(d)+'"'+(ml?' data-ml="1"':'')+'>'+esc(T(k,d))+'</span>';}
 function IM(k,d){return CFG['img-'+k]||d||'';}
 // theme
 var theme=localStorage.getItem('fy-theme')||'dark';
-function applyTheme(){document.body.className=(theme==='light'?'light':'dark')+(isAdmin?' admin':'');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=theme==='light'?'#fbfaf7':'#151517';}
+function applyTheme(){document.body.className=(theme==='light'?'light':'dark')+(isAdmin?' admin':'')+(can('text')?' edtext':'')+(can('products')?' pcat':'');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=theme==='light'?'#fbfaf7':'#151517';var bd=document.querySelector('.badge');if(bd&&isAdmin)bd.textContent=isOwner?'وضع التعديل':'وضع الموظف';}
 // install
 var deferredPrompt=null, installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true, isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;render();});
@@ -52,7 +67,13 @@ col.orderBy('ts','desc').onSnapshot(function(qs){
   if(isAdmin&&!hasCatDocs&&!seeded){seeded=true;DEFCATS.forEach(function(c,i){col.doc(c.id).set({kind:'cat',name:c.name,img:c.img||'',ord:i+1,ts:TS()});});}
   render();
 },function(){loaded=true;render();});
-auth.onAuthStateChanged(function(u){isAdmin=!!(u&&u.email===ADMIN);if(isAdmin)closeSheet();applyTheme();if(isAdmin&&loaded&&!hasCatDocs&&!seeded){seeded=true;DEFCATS.forEach(function(c,i){col.doc(c.id).set({kind:'cat',name:c.name,img:c.img||'',ord:i+1,ts:TS()});});}render();});
+auth.onAuthStateChanged(function(u){
+  isOwner=!!(u&&String(u.email||'').toLowerCase()===ADMIN);
+  if(!u){STAFF=null;PERMS={};NOACCESS=false;refreshAdmin();}
+  else if(isOwner){STAFF=null;PERMS={};NOACCESS=false;closeSheet();refreshAdmin();}
+  else{loadPerms(u);}
+  if(isAdmin&&loaded&&!hasCatDocs&&!seeded){seeded=true;DEFCATS.forEach(function(c,i){col.doc(c.id).set({kind:'cat',name:c.name,img:c.img||'',ord:i+1,ts:TS()});});}
+});
 function route(){var h=location.hash.replace(/^#/,'')||'/';return h;}
 window.addEventListener('hashchange',function(){render();window.scrollTo(0,0);});
 // render
@@ -70,7 +91,7 @@ function isOut(x,s){return (x.oos||[]).indexOf(s)>-1;}
 function cartCount(){return CART.reduce(function(n,i){return n+i.q;},0);}
 function cartTotal(){return CART.reduce(function(n,i){return n+i.q*i.price;},0);}
 function prodCard(p){
-  var x=p.d,adm='<div class="adm"><button data-act="editp" data-id="'+p.id+'">تعديل</button><button data-act="sizes" data-id="'+p.id+'">المقاسات</button><button class="d" data-act="del" data-id="'+p.id+'">مسح</button></div>';
+  var x=p.d,adm=admBar(p);
   var szs=sizesOf(x),avail=szs.filter(function(s){return !isOut(x,s);}),sel=SEL[p.id];
   if(sel&&avail.indexOf(sel)<0){sel=null;SEL[p.id]=null;}
   var chips='<div class="sizes">'+szs.map(function(s){var o=isOut(x,s);return '<button class="sz'+(o?' out':'')+(sel===s?' on':'')+'"'+(o?' disabled aria-label="'+esc(s)+' خلصان"':'')+' data-act="pick" data-id="'+p.id+'" data-s="'+esc(s)+'">'+esc(s)+'</button>';}).join('')+'</div>';
@@ -81,10 +102,11 @@ function prodsOf(id){return PRODS.filter(function(p){return p.d.cat===id;});}
 function secBlock(c){
   var ps=prodsOf(c.id);
   return '<h3 class="g">'+esc(c.name)+'</h3>'+(ps.length?'<div class="grid">'+ps.map(prodCard).join('')+'</div>':'<p class="empty">'+ED('empty-cat','الأسعار والمنتجات هتظهر هنا أول ما تنزل.')+'</p>')+
-   '<div class="adm"><button data-act="editcat" data-id="'+c.id+'">تعديل القسم</button></div>';
+   (can('products')?'<div class="adm"><button data-act="editcat" data-id="'+c.id+'">تعديل القسم</button></div>':'');
 }
 function noteList(list,kind){
-  return list.map(function(o){return '<div class="note"><b>'+esc(o.d.name)+'</b>'+(o.d.text?'<p>'+esc(o.d.text)+'</p>':'')+'<div class="adm"><button data-act="edit'+kind+'" data-id="'+o.id+'">تعديل</button><button class="d" data-act="del" data-id="'+o.id+'">مسح</button></div></div>';}).join('');
+  var pk=(kind==='o')?'offers':'tiers',ok=can(pk);
+  return list.map(function(o){var b='';if(ok)b+='<button data-act="edit'+kind+'" data-id="'+o.id+'">تعديل</button>';if(isOwner)b+='<button class="d" data-act="del" data-id="'+o.id+'">مسح</button>';return '<div class="note"><b>'+esc(o.d.name)+'</b>'+(o.d.text?'<p>'+esc(o.d.text)+'</p>':'')+(b?'<div class="adm">'+b+'</div>':'')+'</div>';}).join('');
 }
 function pageHome(){
   var inst='';
@@ -126,7 +148,7 @@ function render(){
   '<main>'+body+'</main>'+
   '<nav class="bnav"><a'+(r==='/'?' class="on"':'')+' href="#/">'+ICON.home+'<span>الرئيسية</span></a><a'+on('/categories')+' href="#/categories">'+ICON.grid+'<span>الفئات</span></a><a'+on('/offers')+' href="#/offers">'+ICON.pct+'<span>العروض</span></a><a'+on('/tiers')+' href="#/tiers">'+ICON.user+'<span>العضويات</span></a></nav>'+
   '<p class="cap" style="margin-top:18px">'+ED('footer','الصور الحالية توضيحية بالذكاء الاصطناعي لحد ما تتوفّر صور المنتجات الحقيقية.',1)+'</p>'+
-  (isAdmin?'':'<button class="owner" data-act="login">دخول صاحب البراند</button>');
+  (isAdmin?'':(NOACCESS?'<div class="note" style="margin-top:20px"><b>الحساب ده مش متضاف كأدمن</b><p>ابعت الكود ده لصاحب البراند وهو يضيفك من شاشة الأدمنز:</p><p dir="ltr" style="font-family:monospace;font-size:11.5px;word-break:break-all;color:var(--ink4)">'+esc(auth.currentUser.uid)+'</p><button class="owner" data-act="logout">تسجيل خروج</button></div>':'<button class="owner" data-act="login">دخول الإدارة</button>'));
   var sy=window.scrollY;$('app').innerHTML=html;applyTheme();window.scrollTo(0,sy);
 }
 setInterval(function(){if(route()!=='/'||$('sbg').style.display==='flex')return;slide=(slide+1)%DEFSLIDES.length;var s=document.querySelectorAll('.slide'),d=document.querySelectorAll('.dots button');s.forEach(function(e,i){e.className='slide'+(i===slide?' on':'');});d.forEach(function(e,i){e.className=i===slide?'on':'';});},6500);
@@ -221,35 +243,122 @@ function seedThen(fn){if(hasCatDocs)return fn();var ps=DEFCATS.map(function(c,i)
 // events
 document.addEventListener('click',function(e){
   var t=e.target;
-  if(isAdmin){var ed=t.closest('.ed');if(ed){e.preventDefault();e.stopPropagation();editText(ed);return;}}
+  if(can('text')){var ed=t.closest('.ed');if(ed){e.preventDefault();e.stopPropagation();editText(ed);return;}}
   var b=t.closest('[data-act]');
   if(b){var a=b.getAttribute('data-act'),id=b.getAttribute('data-id');
     if(a==='theme'){theme=theme==='light'?'dark':'light';localStorage.setItem('fy-theme',theme);render();}
     else if(a==='cart'){showCart();}
     else if(a==='cclose'){closeSheet();}
+    else if(a==='logout'){auth.signOut();}
     else if(a==='cclear'){CART=[];saveCart();render();showCart();}
     else if(a==='pick'){SEL[id]=b.getAttribute('data-s');render();}
     else if(a==='add'){var pp=find(PRODS,id);if(!pp)return;var sel=SEL[id];if(!sel){var cd=b.closest('.card'),ch=cd&&cd.querySelector('.sizes');if(ch){ch.classList.add('need');setTimeout(function(){ch.classList.remove('need');},1400);}return;}
       var ex=CART.filter(function(i){return i.id===id&&i.size===sel;})[0];if(ex)ex.q+=1;else CART.push({id:id,name:pp.d.name,price:Number(pp.d.price)||0,size:sel,q:1});saveCart();SEL[id]=null;render();}
     else if(a==='cinc'||a==='cdec'||a==='crem'){var kk=Number(b.getAttribute('data-k')),it=CART[kk];if(it){if(a==='cinc')it.q=Math.min(20,it.q+1);else if(a==='cdec')it.q=it.q-1;else it.q=0;CART=CART.filter(function(i){return i.q>0;});saveCart();render();showCart();}}
-    else if(a==='sizes'){sizesSheet(id);}
+    else if(a==='sizes'){if(can('stock'))sizesSheet(id);}
     else if(a==='slide'){slide=Number(b.getAttribute('data-i'));render();}
     else if(a==='install'){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(function(){deferredPrompt=null;});}}
-    else if(a==='login'){openSheet({title:'دخول صاحب البراند',okLabel:'دخول',fields:[{id:'em',label:'الإيميل',type:'text'},{id:'pw',label:'كلمة السر',type:'text'}],save:function(v){return auth.signInWithEmailAndPassword(v.em,v.pw);}});var pw=$('f-pw');pw.type='password';pw.setAttribute('dir','ltr');$('f-em').setAttribute('dir','ltr');$('f-em').type='email';}
-    else if(a==='del'){e.preventDefault();if(confirm('تمسح العنصر ده نهائي؟'))col.doc(id).delete();}
-    else if(a==='editp'){var p=find(PRODS,id);openSheet({title:'تعديل المنتج',fields:[{id:'name',label:'الاسم',type:'text',value:p.d.name,req:1},{id:'price',label:'السعر بالجنيه',type:'num',value:p.d.price,req:1},{id:'cat',label:'القسم',type:'select',options:catOptions(),value:p.d.cat},{id:'img',label:'تغيير الصورة (اختياري)',type:'file'}],save:function(v){var u={name:v.name,price:v.price,cat:v.cat};if(v.img)u.img=v.img;return p.ref.update(u);},danger:{label:'مسح المنتج',confirm:'تمسح المنتج نهائي؟',fn:function(){return p.ref.delete();}}});}
-    else if(a==='edito'||a==='editt'){var n=find(a==='edito'?OFFERS:TIERS,id);openSheet({title:'تعديل',fields:[{id:'name',label:'العنوان',type:'text',value:n.d.name,req:1},{id:'text',label:'التفاصيل',type:'area',value:n.d.text||''}],save:function(v){return n.ref.update({name:v.name,text:v.text});}});}
-    else if(a==='editcat'){var c=find(CATS,id);openSheet({title:'تعديل القسم',fields:[{id:'name',label:'اسم القسم',type:'text',value:c.name,req:1},{id:'img',label:'تغيير صورة القسم (اختياري)',type:'file'}],save:function(v){return seedThen(function(){var u={name:v.name};if(v.img)u.img=v.img;return col.doc(id).update(u);});},danger:{label:'مسح القسم',confirm:'تمسح القسم؟ المنتجات اللي فيه هتفضل ظاهرة تحت "منتجات أخرى".',fn:function(){return seedThen(function(){return col.doc(id).delete();});}}});}
+    else if(a==='login'){openSheet({title:'دخول الإدارة',okLabel:'دخول',fields:[{id:'em',label:'الإيميل',type:'text'},{id:'pw',label:'كلمة السر',type:'text'}],save:function(v){return auth.signInWithEmailAndPassword(v.em,v.pw);}});var pw=$('f-pw');pw.type='password';pw.setAttribute('dir','ltr');$('f-em').setAttribute('dir','ltr');$('f-em').type='email';}
+    else if(a==='del'){e.preventDefault();if(!isOwner)return;if(confirm('تمسح العنصر ده نهائي؟'))col.doc(id).delete();}
+    else if(a==='editp'){if(!can('products'))return;var p=find(PRODS,id);openSheet({title:'تعديل المنتج',fields:[{id:'name',label:'الاسم',type:'text',value:p.d.name,req:1},{id:'price',label:'السعر بالجنيه',type:'num',value:p.d.price,req:1},{id:'cat',label:'القسم',type:'select',options:catOptions(),value:p.d.cat},{id:'img',label:'تغيير الصورة (اختياري)',type:'file'}],save:function(v){var u={name:v.name,price:v.price,cat:v.cat};if(v.img)u.img=v.img;return p.ref.update(u);},danger:{label:'مسح المنتج',confirm:'تمسح المنتج نهائي؟',fn:function(){return p.ref.delete();}}});}
+    else if(a==='edito'||a==='editt'){if(!can(a==='edito'?'offers':'tiers'))return;var n=find(a==='edito'?OFFERS:TIERS,id);openSheet({title:'تعديل',fields:[{id:'name',label:'العنوان',type:'text',value:n.d.name,req:1},{id:'text',label:'التفاصيل',type:'area',value:n.d.text||''}],save:function(v){return n.ref.update({name:v.name,text:v.text});}});}
+    else if(a==='editcat'){if(!can('products'))return;var c=find(CATS,id);openSheet({title:'تعديل القسم',fields:[{id:'name',label:'اسم القسم',type:'text',value:c.name,req:1},{id:'img',label:'تغيير صورة القسم (اختياري)',type:'file'}],save:function(v){return seedThen(function(){var u={name:v.name};if(v.img)u.img=v.img;return col.doc(id).update(u);});},danger:{label:'مسح القسم',confirm:'تمسح القسم؟ المنتجات اللي فيه هتفضل ظاهرة تحت "منتجات أخرى".',fn:function(){return seedThen(function(){return col.doc(id).delete();});}}});}
     else if(a==='addcat'){addCat();}
-    else if(a==='img'){var k=b.getAttribute('data-k');openSheet({title:'تغيير الصورة',fields:[{id:'img',label:'الصورة الجديدة',type:'file',req:1}],save:function(v){return col.doc('cfg-img-'+k).set({kind:'cfg',v:v.img,ts:TS()});},extra:CFG.hasOwnProperty('img-'+k)?[{label:'رجّع الصورة الأصلية',fn:function(){return col.doc('cfg-img-'+k).delete();}}]:[]});}
+    else if(a==='img'){if(!can('text'))return;var k=b.getAttribute('data-k');openSheet({title:'تغيير الصورة',fields:[{id:'img',label:'الصورة الجديدة',type:'file',req:1}],save:function(v){return col.doc('cfg-img-'+k).set({kind:'cfg',v:v.img,ts:TS()});},extra:CFG.hasOwnProperty('img-'+k)?[{label:'رجّع الصورة الأصلية',fn:function(){return col.doc('cfg-img-'+k).delete();}}]:[]});}
     return;
   }
   if(t.closest('#fab')){
-    $('sheet').innerHTML='<h3>إضافة / إدارة</h3><button class="sbtn" data-m="p">+ منتج (صورة واسم وسعر)</button><button class="sbtn g" data-m="c">+ قسم / فئة جديدة</button><button class="sbtn g" data-m="o">+ عرض</button><button class="sbtn g" data-m="t">+ مستوى عضوية</button><button class="sbtn g" data-m="x">تسجيل خروج من الموبايل ده</button><button class="sbtn g" data-m="q">إغلاق</button>';
+    var mi='';
+    if(can('products'))mi+='<button class="sbtn" data-m="p">+ منتج (صورة واسم وسعر)</button><button class="sbtn g" data-m="c">+ قسم / فئة جديدة</button>';
+    if(can('offers'))mi+='<button class="sbtn g" data-m="o">+ عرض</button>';
+    if(can('tiers'))mi+='<button class="sbtn g" data-m="t">+ مستوى عضوية</button>';
+    if(isOwner)mi+='<button class="sbtn g" data-m="a">الأدمنز والصلاحيات</button>';
+    mi+='<button class="sbtn g" data-m="x">تسجيل خروج من الموبايل ده</button><button class="sbtn g" data-m="q">إغلاق</button>';
+    $('sheet').innerHTML='<h3>إضافة / إدارة</h3>'+mi;
     $('sbg').style.display='flex';return;
   }
   var m=t.closest('[data-m]');
-  if(m){var k2=m.getAttribute('data-m');closeSheet();if(k2==='p')seedThen(addProduct);else if(k2==='c')addCat();else if(k2==='o')addNote('offer');else if(k2==='t')addNote('tier');else if(k2==='x')auth.signOut();}
+  if(m){var k2=m.getAttribute('data-m');closeSheet();if(k2==='p')seedThen(addProduct);else if(k2==='c')addCat();else if(k2==='o')addNote('offer');else if(k2==='t')addNote('tier');else if(k2==='a')adminsSheet();else if(k2==='x')auth.signOut();}
 });
+// ---- admins & permissions (owner only) ----
+function admBar(p){var b='';if(can('products'))b+='<button data-act="editp" data-id="'+p.id+'">تعديل</button>';if(can('stock'))b+='<button data-act="sizes" data-id="'+p.id+'">المقاسات</button>';if(isOwner)b+='<button class="d" data-act="del" data-id="'+p.id+'">مسح</button>';return b?'<div class="adm">'+b+'</div>':'';}
+function adminsSheet(){
+  if(!isOwner)return;
+  var h='<h3>الأدمنز والصلاحيات</h3><p class="cap">ضيف إيميل الموظف واختار اللي مسموح له بيه. الموظف ميقدرش يمسح أي حاجة، ولا يغيّر صلاحيات، ولا يلمس حسابك.</p><div id="alist"><p class="cap">بنحمّل…</p></div><button class="sbtn" data-ad="new">+ أدمن جديد</button><button class="sbtn g" id="aclose">إغلاق</button>';
+  $('sheet').innerHTML=h;$('sbg').style.display='flex';
+  $('aclose').onclick=closeSheet;
+  $('sheet').onclick=function(e){var b=e.target.closest('[data-ad]');if(b&&b.getAttribute('data-ad')==='new')adminForm(null);};
+  loadAdmins();
+}
+function loadAdmins(){
+  var el=$('alist');if(!el)return;
+  db.collection('admins').get().then(function(qs){
+    el.innerHTML='';
+    if(qs.empty){el.innerHTML='<p class="cap">لسه مفيش أدمنز. إنت لوحدك اللي بتدخل.</p>';return;}
+    qs.forEach(function(doc){
+      var d=doc.data(),on=d.active===true;
+      var tags=PERM_DEFS.filter(function(x){return d[x[0]]===true;}).map(function(x){return x[1];});
+      var r=document.createElement('div');r.className='arow';
+      var info=document.createElement('div');info.className='ainfo';
+      var t1=document.createElement('div');t1.className='anm';t1.textContent=d.email||'—';
+      var t2=document.createElement('div');t2.className='atg';t2.textContent=(on?(tags.length?tags.join(' · '):'من غير صلاحيات'):'موقوف');
+      info.appendChild(t1);info.appendChild(t2);
+      var b1=document.createElement('button');b1.className='amin';b1.textContent='تعديل';
+      b1.onclick=function(){adminForm(doc.id,d);};
+      r.appendChild(info);r.appendChild(b1);
+      el.appendChild(r);
+    });
+  }).catch(function(){el.innerHTML='<p class="msg err">مش قادر يحمّل القائمة.</p>';});
+}
+function adminForm(uid,data){
+  var editing=!!uid,cur=data||{};
+  var h='<h3>'+(editing?'صلاحيات الأدمن':'أدمن جديد')+'</h3>';
+  h+='<label class="l" for="aem">إيميل الموظف</label><input type="email" id="aem" dir="ltr" style="text-align:left" value="'+esc(cur.email||'')+'"'+(editing?' disabled':'')+' placeholder="name@gmail.com">';
+  h+='<p class="cap">الصلاحيات:</p>'+PERM_DEFS.map(function(x){return '<label class="chk"><input type="checkbox" id="'+x[0]+'"'+(cur[x[0]]===true?' checked':'')+'><span>'+x[1]+'</span></label>';}).join('');
+  h+='<p class="cap" style="margin-top:10px">مفيش صلاحية بتخلي الأدمن يمسح حاجة، أو يضيف أدمنز، أو يغيّر حساب صاحب البراند.</p>';
+  h+='<p class="msg" id="amsg"></p><button class="sbtn" id="aok">'+(editing?'حفظ الصلاحيات':'إضافة الأدمن')+'</button>';
+  if(editing)h+='<button class="sbtn g" id="apw">إرسال إيميل كلمة سر جديدة</button><button class="sbtn r" id="adel">مسح الأدمن نهائي</button>';
+  h+='<button class="sbtn g" id="abk">رجوع</button>';
+  $('sheet').innerHTML=h;$('sbg').style.display='flex';
+  function msg(t,c){var m=$('amsg');if(m){m.textContent=t;m.className='msg '+(c||'');}}
+  $('abk').onclick=function(){adminsSheet();};
+  if(editing)$('apw').onclick=function(){
+    if(!cur.email)return;
+    auth.sendPasswordResetEmail(cur.email).then(function(){msg('اتبعت إيميل كلمة السر لـ '+cur.email,'ok');}).catch(function(e){msg('مفشلش: '+e.code,'err');});
+  };
+  if(editing)$('adel').onclick=function(){
+    if(!confirm('تمسح الأدمن ده؟ مش هيقدر يدخل تاني.'))return;
+    db.collection('admins').doc(uid).delete().then(function(){adminsSheet();}).catch(function(e){msg('مفشلش: '+e.code,'err');});
+  };
+  $('aok').onclick=function(){
+    var btn=$('aok'),perms={},any=false;
+    PERM_DEFS.forEach(function(x){var cb=$(x[0]);perms[x[0]]=!!(cb&&cb.checked);if(perms[x[0]])any=true;});
+    if(!any){msg('اختار صلاحية واحدة على الأقل','err');return;}
+    if(editing){
+      btn.disabled=true;msg('بنحفظ…');
+      var u={};for(var k in perms)u[k]=perms[k];
+      db.collection('admins').doc(uid).update(u).then(function(){msg('اتحفظ ✓','ok');loadAdmins();setTimeout(function(){adminsSheet();},700);}).catch(function(e){btn.disabled=false;msg('مفشلش: '+e.code,'err');});
+      return;
+    }
+    var em=String($('aem').value||'').trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg('اكتب إيميل صح','err');return;}
+    if(em===ADMIN){msg('ده إيميلك إنت — إنت صاحب البراند','err');return;}
+    btn.disabled=true;msg('بنعمل الحساب…');
+    var secName='mk'+Date.now(),sec=null,pw=randPass();
+    try{sec=firebase.initializeApp(firebaseConfig,secName);}catch(e){btn.disabled=false;msg('مفشلش: '+e.message,'err');return;}
+    var done=function(){try{sec.delete();}catch(e){}};
+    sec.auth().createUserWithEmailAndPassword(em,pw).then(function(cr){
+      var doc={email:em,active:true,createdAt:TS()};for(var k in perms)doc[k]=perms[k];
+      return db.collection('admins').doc(cr.user.uid).set(doc).then(function(){return auth.sendPasswordResetEmail(em);});
+    }).then(function(){
+      done();msg('اتضاف ✓ هيوصله إيميل يعمل بيه كلمة السر بنفسه','ok');
+      loadAdmins();setTimeout(function(){adminsSheet();},1400);
+    }).catch(function(e){
+      done();btn.disabled=false;
+      if(e.code==='auth/email-already-in-use'){msg('الإيميل ده عليه حساب قبل كده. خليه يدخل من التطبيق وابعتلي الكود اللي هيظهرله.','err');}
+      else msg('مفشلش: '+(e.code||e.message),'err');
+    });
+  };
+}
 applyTheme();render();
 })();
