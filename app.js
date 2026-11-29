@@ -144,7 +144,7 @@ function render(){
   if(r==='/categories')body=pageCats();else if(r.indexOf('/cat/')===0)body=pageCat(r.slice(5));else if(r==='/offers')body=pageOffers();else if(r==='/tiers')body=pageTiers();else if(r==='/contact')body=pageContact();else body=pageHome();
   var on=function(p){return r===p||(p==='/categories'&&r.indexOf('/cat/')===0)?' class="on"':'';};
   var dark=theme!=='light';
-  var html='<div class="sticky"><div class="topbar"><a class="brand" href="#/"><img src="icon-192.png" alt="FOR ME"><span>FOR ME</span></a><div class="tb"><button class="themebtn" data-act="acct" aria-label="حسابي">'+ICON.user+'<span>'+(auth.currentUser?esc(custName()):'دخول')+'</span></button><button class="cartbtn" data-act="cart" aria-label="السلة">'+ICON.cart+'<span>السلة</span>'+(cartCount()?'<b class="cnt">'+cartCount()+'</b>':'')+'</button><button class="themebtn" data-act="theme">'+(dark?ICON.sun+'<span>وضع النهار</span>':ICON.moon+'<span>وضع الليل</span>')+'</button></div></div>'+
+  var html='<div class="sticky"><div class="topbar"><a class="brand" href="#/"><img src="icon-192.png" alt="FOR ME"><span>FOR ME</span></a><div class="tb"><button class="themebtn" data-act="acct" aria-label="حسابي">'+ICON.user+'<span>'+acctLabel()+'</span></button><button class="cartbtn" data-act="cart" aria-label="السلة">'+ICON.cart+'<span>السلة</span>'+(cartCount()?'<b class="cnt">'+cartCount()+'</b>':'')+'</button><button class="themebtn" data-act="theme">'+(dark?ICON.sun+'<span>وضع النهار</span>':ICON.moon+'<span>وضع الليل</span>')+'</button></div></div>'+
   '<nav class="quicknav"><a'+on('/categories')+' href="#/categories">الفئات</a><a'+on('/offers')+' href="#/offers">العروض</a><a'+on('/tiers')+' href="#/tiers">العضويات</a><a'+on('/contact')+' href="#/contact">الطلب والتواصل</a></nav></div>'+
   '<main>'+body+'</main>'+
   '<nav class="bnav"><a'+(r==='/'?' class="on"':'')+' href="#/">'+ICON.home+'<span>الرئيسية</span></a><a'+on('/categories')+' href="#/categories">'+ICON.grid+'<span>الفئات</span></a><a'+on('/offers')+' href="#/offers">'+ICON.pct+'<span>العروض</span></a><a'+on('/tiers')+' href="#/tiers">'+ICON.user+'<span>العضويات</span></a></nav>'+
@@ -167,7 +167,7 @@ function openSheet(o){
     else if(f.type==='file')h+='<label class="fbtn" id="fl-'+f.id+'" for="f-'+f.id+'">اختار صورة من الاستوديو</label><input type="file" accept="image/*" id="f-'+f.id+'" style="display:none"><img class="pv" id="pv-'+f.id+'" style="display:none" alt="">';
     else h+='<input type="'+(f.type==='num'?'number':'text')+'" id="f-'+f.id+'" value="'+esc(f.value==null?'':f.value)+'"'+(f.type==='num'?' inputmode="numeric" min="0"':'')+'>';
   });
-  h+='<p class="msg" id="smsg"></p><button class="sbtn" id="sok">'+(o.okLabel||'حفظ')+'</button>'+(o.extra||[]).map(function(x,i){return '<button class="sbtn g" data-x="'+i+'">'+esc(x.label)+'</button>';}).join('')+(o.danger?'<button class="sbtn r" id="sdel">'+esc(o.danger.label)+'</button>':'')+'<button class="sbtn g" id="scl">إغلاق</button>';
+  h+='<p class="msg" id="smsg"></p>'+(o.noOk?'':'<button class="sbtn" id="sok">')+''+(o.okLabel||'حفظ')+'</button>'+(o.extra||[]).map(function(x,i){return '<button class="sbtn g" data-x="'+i+'">'+esc(x.label)+'</button>';}).join('')+(o.danger?'<button class="sbtn r" id="sdel">'+esc(o.danger.label)+'</button>':'')+'<button class="sbtn g" id="scl">إغلاق</button>';
   $('sheet').innerHTML=h;$('sbg').style.display='flex';
   var files={};
   o.fields.forEach(function(f){if(f.type==='file'){$('f-'+f.id).onchange=function(e){var fl=e.target.files[0];if(!fl)return;$('fl-'+f.id).textContent=fl.name;files[f.id]=fl;var rd=new FileReader();rd.onload=function(){$('pv-'+f.id).src=rd.result;$('pv-'+f.id).style.display='block';};rd.readAsDataURL(fl);};}});
@@ -175,7 +175,7 @@ function openSheet(o){
   $('scl').onclick=closeSheet;
   if(o.danger)$('sdel').onclick=function(){if(confirm(o.danger.confirm||'متأكد؟'))o.danger.fn().then(closeSheet).catch(function(){msg('مفشلش','err');});};
   (o.extra||[]).forEach(function(x,i){$('sheet').querySelector('[data-x="'+i+'"]').onclick=function(){x.fn().then(closeSheet).catch(function(){msg('مفشلش','err');});};});
-  $('sok').onclick=function(){
+  var okb=$('sok');if(okb)okb.onclick=function(){
     var v={},pend=[];
     for(var i=0;i<o.fields.length;i++){var f=o.fields[i];
       if(f.type==='file'){if(files[f.id])pend.push(f);else if(f.req){msg('اختار صورة الأول','err');return;}}
@@ -242,6 +242,7 @@ function addCat(){openSheet({title:'قسم جديد',okLabel:'إضافة الق�
 function addNote(kind){var o=kind==='offer';openSheet({title:o?'عرض جديد':'مستوى عضوية جديد',okLabel:'إضافة',fields:[{id:'name',label:o?'عنوان العرض':'اسم المستوى',type:'text',req:1},{id:'text',label:o?'تفاصيل العرض':'المميزات والسعر',type:'area'}],save:function(v){return col.add({kind:kind,name:v.name,text:v.text,ts:TS()});}});}
 function seedThen(fn){if(hasCatDocs)return fn();var ps=DEFCATS.map(function(c,i){return col.doc(c.id).set({kind:'cat',name:c.name,img:c.img||'',ord:i+1,ts:TS()});});return Promise.all(ps).then(fn);}
 // ---- visitors & customer accounts ----
+function acctLabel(){return (isOwner||isAdmin)?'\u062D\u0633\u0627\u0628\u064A':(auth.currentUser?esc(custName()):'\u062F\u062E\u0648\u0644');}
 function custName(){var u=auth.currentUser;var n=(CUST&&CUST.name)||(u&&u.displayName)||'';if(n)return String(n).split(' ')[0];return String((u&&u.email)||'').split('@')[0]||'يا صديقي';}
 function todayKey(){var d=new Date();return 'd-'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function countVisit(){
@@ -270,14 +271,14 @@ auth.getRedirectResult().then(function(r){if(r&&r.user)setCustomer(r.user);}).ca
 function accountSheet(){
   var u=auth.currentUser;
   if(u&&CUST){
-    openSheet({title:'حسابي',okLabel:'إغلاق',fields:[],save:function(){return Promise.resolve();},info:'<p class="cap">أهلاً <b>'+esc(custName())+'</b><br><span dir="ltr">'+esc(u.email||'')+'</span></p><p class="cap">حسابك محفوظ — تقدر تتصفح وتضيف للسلة، والطلب بيتم على واتساب زي الأول.</p>',extra:[{label:'تسجيل خروج',fn:function(){auth.signOut();return Promise.resolve();}}]});
+    openSheet({title:'حسابي',okLabel:'إغلاق',noOk:true,fields:[],save:function(){return Promise.resolve();},info:'<p class="cap">أهلاً <b>'+esc(custName())+'</b><br><span dir="ltr">'+esc(u.email||'')+'</span></p><p class="cap">حسابك محفوظ — تقدر تتصفح وتضيف للسلة، والطلب بيتم على واتساب زي الأول.</p>',extra:[{label:'تسجيل خروج',fn:function(){auth.signOut();return Promise.resolve();}}]});
     return;
   }
   if(u){
-    openSheet({title:'حسابي',okLabel:'إغلاق',fields:[],save:function(){return Promise.resolve();},info:'<p class="cap">إنت داخل بحساب <span dir="ltr">'+esc(u.email||'')+'</span></p>',extra:[{label:'تسجيل خروج',fn:function(){auth.signOut();return Promise.resolve();}}]});
+    openSheet({title:'حسابي',okLabel:'إغلاق',noOk:true,fields:[],save:function(){return Promise.resolve();},info:'<p class="cap">إنت داخل بحساب <span dir="ltr">'+esc(u.email||'')+'</span></p>',extra:[{label:'تسجيل خروج',fn:function(){auth.signOut();return Promise.resolve();}}]});
     return;
   }
-  openSheet({title:'الدخول',okLabel:'إغلاق',fields:[],save:function(){return Promise.resolve();},info:'<p class="cap">سجل بحساب جوجل عشان يبقى عندك حساب في FOR ME — أسرع في الطلب، وتوصلك العروض الجديدة.</p><button class="sbtn" data-act="glogin">الدخول بحساب جوجل</button><p class="cap" style="margin-top:10px">مش هنطلب منك باسورد — جوجل هي اللي تدخلك بأمان.</p>'});
+  openSheet({title:'الدخول',okLabel:'إغلاق',noOk:true,fields:[],save:function(){return Promise.resolve();},info:'<p class="cap">سجل بحساب جوجل عشان يبقى عندك حساب في FOR ME — أسرع في الطلب، وتوصلك العروض الجديدة.</p><button class="sbtn" data-act="glogin">الدخول بحساب جوجل</button><p class="cap" style="margin-top:10px">مش هنطلب منك باسورد — جوجل هي اللي تدخلك بأمان.</p>'});
 }
 function loadStats(){
   var el=$('astats');if(!el)return;
