@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // صاحب البراند — إيميله ثابت هنا، مش متخزن في الداتا، فمفيش حد يقدر يشيله
+    function ownerEmail() {
+      return 'eltoonymohammed@gmail.com';
+    }
+    function isOwner() {
+      return request.auth != null && request.auth.token.email == ownerEmail();
+    }
+
+    // صلاحيات الموظفين: admins/{uid} — بيتقرأ مرة واحدة في كل طلب
+    function myAdmin() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data;
+    }
+
+    // إنشاء: كل الحقول المكتوبة لازم تكون في القائمة
+    function createOk(list) {
+      return request.resource.data.keys().hasOnly(list);
+    }
+    // تعديل: الحقول المتغيرة بس لازم تكون في القائمة
+    function updateOk(list) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(list);
+    }
+
+    function staffProductsOk() {
+      let a = myAdmin();
+      let k = request.resource.data.get('kind', '');
+      let isNew = request.method == 'create';
+      return a.get('active', false) == true && (
+        (k == 'product' && a.get('p_products', false) == true && (
+          (isNew && createOk(['kind','name','price','img','cat','sizes','oos','ts'])) ||
+          (!isNew && updateOk(['name','price','img','cat','sizes','oos','ts']))
+        )) ||
+        (k == 'product' && !isNew && a.get('p_stock', false) == true &&
+          updateOk(['sizes','oos','ts'])) ||
+        (k == 'cat' && a.get('p_products', false) == true && (
+          (isNew && createOk(['kind','name','img','ord','ts'])) ||
+          (!isNew && updateOk(['name','img','ord','ts']))
+        )) ||
+        (k == 'offer' && a.get('p_offers', false) == true && (
+          (isNew && createOk(['kind','name','text','ts'])) ||
+          (!isNew && updateOk(['name','text','ts']))
+        )) ||
+        (k == 'tier' && a.get('p_tiers', false) == true && (
+          (isNew && createOk(['kind','name','text','ts'])) ||
+          (!isNew && updateOk(['name','text','ts']))
+        )) ||
+        (k == 'cfg' && a.get('p_text', false) == true && (
+          (isNew && createOk(['kind','v','ts'])) ||
+          (!isNew && updateOk(['v','ts']))
+        ))
+      );
+    }
+
+    match /products/{doc} {
+      allow read: if true;
+      // صاحب البراند: كل حاجة. الموظف: إضافة وتعديل بس — المسح لصاحب البراند لوحده
+      allow write: if isOwner() || (request.method != 'delete' && staffProductsOk());
+    }
+
+    match /admins/{uid} {
+      allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);
+      // الصلاحيات بتتغير من صاحب البراند بس — مفيش موظف يقدر يرقّي نفسه
+      allow write: if isOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
