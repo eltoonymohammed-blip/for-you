@@ -221,6 +221,8 @@ function ordersSheet(m){
       else if(w==='copy'){var t='FOR ME - كود تتبع طلبك: '+code+'\nافتح الموقع ← تتبع طلبك ← اكتب الكود وهتلاقي حالة طلبك.';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t);b.textContent='اتنسخ ✓';setTimeout(function(){b.textContent='انسخ الكود';},1300);}
       else if(w==='del'){if(!isOwner)return;if(confirm('تمسح الطلب '+code+'؟'))db.collection('orders').doc(code).delete().then(function(){ordersSheet();});}
       return;}
+  };
+  $('sheet').onchange=function(e){
     var s=e.target.closest('select[data-ost]');
     if(s)db.collection('orders').doc(s.getAttribute('data-ost')).update({status:s.value,updated:TS()}).then(function(){ordersSheet('الحالة اتحدثت ✓');});
   };
@@ -261,7 +263,7 @@ function render(){
 }
 setInterval(function(){if(route()!=='/'||$('sbg').style.display==='flex')return;slide=(slide+1)%DEFSLIDES.length;var s=document.querySelectorAll('.slide'),d=document.querySelectorAll('.dots button');s.forEach(function(e,i){e.className='slide'+(i===slide?' on':'');});d.forEach(function(e,i){e.className=i===slide?'on':'';});},6500);
 // sheet
-function closeSheet(){$('sbg').style.display='none';$('sheet').onclick=null;}
+function closeSheet(){$('sbg').style.display='none';$('sheet').onclick=null;$('sheet').onchange=null;}
 $('sbg').addEventListener('click',function(e){if(e.target===$('sbg'))closeSheet();});
 function resizeImg(f,cb,err){var im=new Image();im.onload=function(){var cv=document.createElement('canvas'),M=900,w=im.width,h=im.height;if(w>M||h>M){var s=Math.min(M/w,M/h);w=Math.round(w*s);h=Math.round(h*s);}cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);var d=cv.toDataURL('image/jpeg',0.8);if(d.length>900000)err('الصورة كبيرة أوي، جرب أصغر');else cb(d);};im.onerror=function(){err('الصورة مش واضحة');};var rd=new FileReader();rd.onload=function(){im.src=rd.result;};rd.readAsDataURL(f);}
 // fields: {id,label,type:text|area|num|select|file,value,options:[[v,l]],req}
