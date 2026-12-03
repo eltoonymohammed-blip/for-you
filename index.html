@@ -127,6 +127,33 @@ body.edtext .ed{outline:1.5px dashed var(--acc);outline-offset:2px;border-radius
 .arow .anm{font-size:13.5px;font-weight:700;word-break:break-all;}
 .arow .atg{font-size:11.5px;color:var(--ink4);margin-top:2px;}
 .amin{border:1px solid var(--hair);border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:700;background:var(--page);color:var(--ink);cursor:pointer;}
+.payrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:14px;}
+.payrow b{flex:1;text-align:left;letter-spacing:.3px;}
+.payrow .amin{flex:none;}
+.thumbs{display:flex;gap:7px;margin:8px 12px 0;}
+.thumb{width:44px;height:54px;border-radius:9px;border:2px solid transparent;padding:0;background:var(--raised);cursor:pointer;overflow:hidden;}
+.thumb.on{border-color:var(--acc);}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.offbadge{background:var(--acc);color:#151517;font-size:11.5px;font-weight:800;border-radius:7px;padding:1px 7px;}
+.oldp{color:var(--ink4);text-decoration:line-through;font-size:13px;font-weight:400;}
+.lowstock{color:#ff9d7a;font-size:12.5px;font-weight:700;margin:6px 0 3px;}
+.lowbar{height:4px;background:#3a2a22;border-radius:4px;overflow:hidden;margin-bottom:4px;}
+.lowbar i{display:block;height:100%;width:18%;background:#ff7a4d;}
+.optlabel{font-size:12.5px;color:var(--ink4);margin:8px 0 2px;font-weight:700;}
+.shipbar{background:var(--raised);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;margin:12px 0;}
+.shipbar p{font-size:13.5px;margin-bottom:8px;}
+.shiptrack{height:6px;background:var(--hair);border-radius:6px;overflow:hidden;}
+.shiptrack i{display:block;height:100%;background:var(--acc);border-radius:6px;}
+.fnote{width:100%;min-height:70px;padding:11px 12px;border:1px solid var(--hair);border-radius:11px;font-size:14.5px;font-family:inherit;background:var(--page);color:var(--ink);margin:4px 0 8px;resize:vertical;}
+.fsel{width:100%;padding:11px 12px;border:1px solid var(--hair);border-radius:11px;font-size:15px;font-family:inherit;background:var(--page);color:var(--ink);margin-bottom:8px;}
+.checkrow{display:flex;align-items:center;gap:9px;font-size:14px;margin:4px 0 4px;color:var(--ink2);cursor:pointer;}
+.payopt{display:flex;align-items:center;gap:10px;border:1.5px solid var(--hair);background:var(--page);border-radius:13px;padding:12px 13px;margin-bottom:8px;font-weight:700;font-size:14.5px;cursor:pointer;}
+.payopt:has(.radio.sel){border-color:var(--acc);background:rgba(224,145,47,.07);}
+.payopt.dim{cursor:default;}
+.radio{width:17px;height:17px;border-radius:50%;border:2px solid var(--acc);display:inline-flex;align-items:center;justify-content:center;flex:none;}
+.radio.sel::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--acc);}
+.radio.dis{border-color:var(--hair);}
+.soonbadge{background:var(--hair);color:var(--ink2);font-size:11px;font-weight:800;border-radius:7px;padding:2px 8px;margin-right:auto;}
 
 .szw{overflow-x:auto;border-radius:14px;}
 .szt{width:100%;border-collapse:collapse;background:var(--raised);font-size:13.5px;}
@@ -155,6 +182,6 @@ body.edtext .ed{outline:1.5px dashed var(--acc);outline-offset:2px;border-radius
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
