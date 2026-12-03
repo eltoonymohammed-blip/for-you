@@ -356,7 +356,7 @@ function openSheet(o){
     else if(f.type==='file')h+='<label class="fbtn" id="fl-'+f.id+'" for="f-'+f.id+'">اختار صورة من الاستوديو</label><input type="file" accept="image/*" id="f-'+f.id+'" style="display:none"><img class="pv" id="pv-'+f.id+'" style="display:none" alt="">';
     else h+='<input type="'+(f.type==='num'?'number':'text')+'" id="f-'+f.id+'" value="'+esc(f.value==null?'':f.value)+'"'+(f.type==='num'?' inputmode="numeric" min="0"':'')+'>';
   });
-  h+='<p class="msg" id="smsg"></p>'+(o.noOk?'':'<button class="sbtn" id="sok">')+''+(o.okLabel||'حفظ')+'</button>'+(o.extra||[]).map(function(x,i){return '<button class="sbtn g" data-x="'+i+'">'+esc(x.label)+'</button>';}).join('')+(o.danger?'<button class="sbtn r" id="sdel">'+esc(o.danger.label)+'</button>':'')+'<button class="sbtn g" id="scl">إغلاق</button>';
+  h+='<p class="msg" id="smsg"></p>'+(o.noOk?'':'<button class="sbtn" id="sok">'+(o.okLabel||'حفظ')+'</button>')+(o.extra||[]).map(function(x,i){return '<button class="sbtn g" data-x="'+i+'">'+esc(x.label)+'</button>';}).join('')+(o.danger?'<button class="sbtn r" id="sdel">'+esc(o.danger.label)+'</button>':'')+'<button class="sbtn g" id="scl">إغلاق</button>';
   $('sheet').innerHTML=h;$('sbg').style.display='flex';
   var files={};
   o.fields.forEach(function(f){if(f.type==='file'){$('f-'+f.id).onchange=function(e){var fl=e.target.files[0];if(!fl)return;$('fl-'+f.id).textContent=fl.name;files[f.id]=fl;var rd=new FileReader();rd.onload=function(){$('pv-'+f.id).src=rd.result;$('pv-'+f.id).style.display='block';};rd.readAsDataURL(fl);};}});
