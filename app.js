@@ -27,7 +27,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 var isAdmin=false, loaded=false, seeded=false, CFG={}, PRODS=[], OFFERS=[], TIERS=[], CATS=[], hasCatDocs=false, slide=0;
 // ---- roles & permissions ----
 var isOwner=false, STAFF=null, PERMS={}, NOACCESS=false, CUST=null;
-var PERM_DEFS=[['p_products','المنتجات والأسعار والصور'],['p_stock','المقاسات والمخزون'],['p_offers','العروض'],['p_tiers','العضويات'],['p_text','نصوص وصور الموقع']];
+var PERM_DEFS=[['p_products','المنتجات والأسعار والصور'],['p_stock','المقاسات والمخزون'],['p_offers','العروض'],['p_tiers','العضويات'],['p_text','نصوص وصور الموقع'],['p_orders','الطلبات والتتبع'],['p_reviews','آراء العملاء']];
 function can(p){return isOwner||!!(STAFF&&PERMS[p]);}
 function permAny(){if(isOwner)return true;for(var i=0;i<PERM_DEFS.length;i++){if(PERMS[PERM_DEFS[i][0].slice(2)])return true;}return false;}
 function normPerms(d){var o={};PERM_DEFS.forEach(function(x){o[x[0].slice(2)]=!!(d&&d[x[0]]===true);});return o;}
@@ -138,19 +138,126 @@ function pageTiers(){
 function pageContact(){
   return '<h3 class="g">'+ED('contact-h','الطلب والتواصل')+'</h3><p class="txt">'+ED('contact-p2','للطلب أو الاشتراك في العضوية أو أي استفسار، ابعتلنا على واتساب البراند وهنرد عليك:',1)+'</p><div class="cta">'+waBtn('',WA_ORDER,'wa-order','اطلب عبر واتساب')+waBtn('',WA_JOIN,'wa-join','اشترك في العضوية')+'</div><div class="cap">'+ED('wa-cap','واتساب البراند: 0106 453 0408.',1)+'</div>';
 }
+// ---- size chart & find my size ----
+var SZN=['S','M','L','XL','XXL'];
+function szTable(t,heads,rows){
+  var h='<div class="szw"><table class="szt"><tr>'+heads.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr>';
+  rows.forEach(function(rw,i){h+='<tr><th>'+esc(rw[0])+'</th>';for(var c=1;c<rw.length;c++)h+='<td>'+ED('sz-'+t+'-'+i+'-'+c,rw[c])+'</td>';h+='</tr>';});
+  return h+'</table></div>';
+}
+function pageSizes(){
+  var h='<h3 class="g">'+ED('sz-h','دليل المقاسات')+'</h3><p class="txt">'+ED('sz-p','كل الأرقام بالسنتيمتر. لو بين مقاسين، الأكبر بيبقى أريح.',1)+'</p>';
+  h+='<h3 class="btitle" style="font-size:18px;margin-bottom:8px">'+ED('sz-t1','هوديز وتيشيرتات')+'</h3>';
+  h+=szTable('a',['المقاس','عرض الصدر','الطول','الكتف'],[['S','54','68','46'],['M','56','70','48'],['L','58','72','50'],['XL','60','74','52'],['XXL','62','76','54']]);
+  h+='<h3 class="btitle" style="font-size:18px;margin:22px 0 8px">'+ED('sz-t2','بناطيل')+'</h3>';
+  h+=szTable('b',['المقاس','الوسط','الأرداف','الطول'],[['S','74','98','98'],['M','78','102','100'],['L','82','106','102'],['XL','86','110','104'],['XXL','90','114','106']]);
+  h+='<h3 class="g">'+ED('fnd-h','اعرف مقاسك')+'</h3><div class="note"><p class="cap">'+ED('fnd-p','اكتب طولك ووزنك وهنقترحلك المقاس الأنسب.',1)+'</p><label class="l" for="fh">الطول (سم)</label><input type="number" id="fh" inputmode="numeric" min="0"><label class="l" for="fw">الوزن (كجم)</label><input type="number" id="fw" inputmode="numeric" min="0"><button class="sbtn" data-act="fsize">اقترح مقاسي</button><p class="msg" id="fsr"></p></div>';
+  h+='<p class="cap">'+ED('fnd-n1','الاقتراح استرشادي: S لحد ',1)+ED('szw-1','60')+ED('fnd-n2',' كجم، M لحد ',1)+ED('szw-2','72')+ED('fnd-n3',' كجم، L لحد ',1)+ED('szw-3','84')+ED('fnd-n4',' كجم، XL لحد ',1)+ED('szw-4','96')+ED('fnd-n5',' كجم. ولو طولك ',1)+ED('szh-tall','185')+ED('fnd-n6',' سم أو أكتر بنرشح مقاس أكبر.',1)+'</p>';
+  return h;
+}
+// ---- return & exchange policy ----
+function pagePolicy(){
+  return '<h3 class="g">'+ED('pol-h','سياسة الاستبدال والاسترجاع')+'</h3>'+
+  '<div class="note"><b>'+ED('pol-1t','الاستبدال')+'</b><p>'+ED('pol-1p','تقدر تستبدل القطعة خلال 7 أيام من الاستلام لو المقاس مش مناسب.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('pol-2t','حالة المنتج')+'</b><p>'+ED('pol-2p','القطعة لازم تكون غير ملبوسة وبالتاج والكيس بتاعها.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('pol-3t','الاسترجاع')+'</b><p>'+ED('pol-3p','الاسترجاع لعيوب التصنيع فقط.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('pol-4t','الشحن')+'</b><p>'+ED('pol-4p','مصاريف الشحن على العميل لو غيّر رأيه، وعلينا لو العيب مننا.',1)+'</p></div>'+
+  '<div class="cta">'+waBtn('',WA_ORDER,'pol-wa','كلمنا على واتساب')+'</div>';
+}
+// ---- order tracking ----
+var OST=['received','preparing','shipped','delivered'];
+var OST_AR=['الطلب اتسجل','بيتحضّر','اتشحن','اتسلّم'];
+function pageTrack(){
+  return '<h3 class="g">'+ED('trk-h','تتبع طلبك')+'</h3><p class="txt">'+ED('trk-p','اكتب كود الطلب اللي وصلك من البراند وهتشوف حالته خطوة بخطوة.',1)+'</p><div class="note"><label class="l" for="tcode">كود الطلب</label><input type="text" id="tcode" dir="ltr" placeholder="FM-XXXX" style="text-align:left"><button class="sbtn" data-act="track">شوف حالة الطلب</button><div id="tres"></div></div><p class="cap">'+ED('trk-cap','الكود بيوصلك من البراند على واتساب بعد ما تطلب.',1)+'</p>';
+}
+function trackCard(code,d){
+  var idx=OST.indexOf(d.status||'received');if(idx<0)idx=0;
+  var st='<div class="steps">'+OST_AR.map(function(s,i){return '<div class="step'+(i<idx?' done':'')+(i===idx?' cur':'')+'"><span class="dot"></span><span>'+s+'</span></div>';}).join('')+'</div>';
+  return '<div class="note" style="margin-top:14px"><b>'+esc(code)+'</b><p>'+esc(d.items||'')+'</p>'+st+(d.note?'<p class="cap">'+esc(d.note)+'</p>':'')+'</div>';
+}
+// ---- customer reviews ----
+function stars(n){var s='';for(var i=1;i<=5;i++)s+=i<=n?'★':'☆';return s;}
+function pageReviews(){
+  var signed=!!(auth.currentUser&&CUST);
+  var h='';
+  if(signed)h+='<button class="sbtn" data-act="rnew" style="margin-bottom:14px">اكتب رأيك</button>';
+  else h+='<div class="note"><b>شاركنا رأيك</b><p>سجل دخولك بحساب جوجل واضيف رأيك، مع صورة لو حابب.</p><button class="sbtn" data-act="glogin">الدخول بحساب جوجل</button></div>';
+  h+='<h3 class="g">'+ED('rev-h','آراء العملاء')+'</h3><div id="rlist"><p class="cap">بنحمّل الآراء…</p></div>';
+  return h;
+}
+function loadReviews(){
+  var el=$('rlist');if(!el)return;
+  db.collection('reviews').orderBy('ts','desc').limit(30).get().then(function(qs){
+    var e2=$('rlist');if(!e2)return;
+    if(qs.empty){e2.innerHTML='<p class="empty">لسه مفيش آراء — كون أول واحد يشاركنا رأيه.</p>';return;}
+    var h='';
+    qs.forEach(function(doc){
+      var d=doc.data(),mine=!!(auth.currentUser&&d.uid===auth.currentUser.uid);
+      var del=(can('reviews')||mine)?'<div class="adm" style="display:flex"><button class="d" data-act="rdel" data-id="'+doc.id+'">مسح</button></div>':'';
+      h+='<div class="note rev">'+(d.img?'<img class="rimg" src="'+esc(d.img)+'" alt="" loading="lazy">':'')+'<div class="rr"><b>'+esc(d.name||'عميل')+'</b> <span class="stars">'+stars(d.rating||5)+'</span><p>'+esc(d.text||'')+'</p>'+del+'</div></div>';
+    });
+    e2.innerHTML=h;
+  }).catch(function(){var e3=$('rlist');if(e3)e3.innerHTML='<p class="cap">مش قادرين نحمّل الآراء دلوقتي.</p>';});
+}
+function addReview(){
+  if(!(auth.currentUser&&CUST))return;
+  openSheet({title:'رأيك في FOR ME',okLabel:'انشر الرأي',fields:[
+    {id:'rating',label:'التقييم',type:'select',options:[['5','★★★★★ ممتاز'],['4','★★★★ كويس'],['3','★★★ وسط'],['2','★★ مش عجبني'],['1','★ وحش']],value:'5'},
+    {id:'text',label:'رأيك',type:'area',req:1},
+    {id:'img',label:'صورة مع المنتج (اختياري)',type:'file'}],
+    save:function(v){return db.collection('reviews').add({name:custName(),rating:Number(v.rating)||5,text:v.text,img:v.img||'',uid:auth.currentUser.uid,ts:TS()});}});
+}
+// ---- orders admin (owner / staff p_orders) ----
+function randCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='',b,i;try{b=new Uint32Array(4);crypto.getRandomValues(b);}catch(e){b=[];for(i=0;i<4;i++)b.push(Math.floor(Math.random()*4294967296));}for(i=0;i<4;i++)s+=a[b[i]%a.length];return s;}
+function ordersSheet(m){
+  if(!can('orders'))return;
+  var h='<h3>الطلبات والتتبع</h3>'+(m?'<p class="msg ok">'+esc(m)+'</p>':'')+'<div id="olist"><p class="cap">بنحمّل…</p></div><button class="sbtn" data-od="new">+ طلب جديد</button><button class="sbtn g" id="oclose">إغلاق</button>';
+  $('sheet').innerHTML=h;$('sbg').style.display='flex';
+  $('oclose').onclick=closeSheet;
+  $('sheet').onclick=function(e){
+    var b=e.target.closest('[data-od]');
+    if(b){var w=b.getAttribute('data-od'),code=b.getAttribute('data-c');
+      if(w==='new')orderForm();
+      else if(w==='copy'){var t='FOR ME - كود تتبع طلبك: '+code+'\nافتح الموقع ← تتبع طلبك ← اكتب الكود وهتلاقي حالة طلبك.';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t);b.textContent='اتنسخ ✓';setTimeout(function(){b.textContent='انسخ الكود';},1300);}
+      else if(w==='del'){if(!isOwner)return;if(confirm('تمسح الطلب '+code+'؟'))db.collection('orders').doc(code).delete().then(function(){ordersSheet();});}
+      return;}
+    var s=e.target.closest('select[data-ost]');
+    if(s)db.collection('orders').doc(s.getAttribute('data-ost')).update({status:s.value,updated:TS()}).then(function(){ordersSheet('الحالة اتحدثت ✓');});
+  };
+  db.collection('orders').orderBy('ts','desc').limit(50).get().then(function(qs){
+    var el=$('olist');if(!el)return;
+    if(qs.empty){el.innerHTML='<p class="cap">لسه مفيش طلبات. بعد ما طلب يوصلك على واتساب، ضيفه هنا وابعت الكود للعميل.</p>';return;}
+    var h='';
+    qs.forEach(function(doc){
+      var d=doc.data(),opts=OST.map(function(s,i){return '<option value="'+s+'"'+(d.status===s?' selected':'')+'>'+OST_AR[i]+'</option>';}).join('');
+      h+='<div class="note"><b>'+esc(doc.id)+'</b><p>'+esc(d.items||'')+'</p><p class="cap">'+esc(d.name||'')+(d.phone?' · <span dir="ltr">'+esc(d.phone)+'</span>':'')+'</p><select class="osel" data-ost="'+esc(doc.id)+'">'+opts+'</select><div class="adm" style="display:flex"><button data-od="copy" data-c="'+esc(doc.id)+'">انسخ الكود</button>'+(isOwner?'<button class="d" data-od="del" data-c="'+esc(doc.id)+'">مسح</button>':'')+'</div></div>';
+    });
+    el.innerHTML=h;
+  }).catch(function(){var el=$('olist');if(el)el.innerHTML='<p class="msg err">مش قادر يحمّل الطلبات.</p>';});
+}
+function orderForm(){
+  var code='FM-'+randCode();
+  openSheet({title:'طلب جديد — الكود: '+code,okLabel:'حفظ الطلب',fields:[
+    {id:'name',label:'اسم العميل',type:'text',req:1},
+    {id:'phone',label:'موبايل العميل (اختياري)',type:'text'},
+    {id:'items',label:'تفاصيل الطلب (القطع والمقاسات)',type:'area',req:1},
+    {id:'note',label:'ملاحظة تظهر للعميل (اختياري)',type:'text'}],
+    save:function(v){return db.collection('orders').doc(code).set({name:v.name,phone:v.phone||'',items:v.items,note:v.note||'',status:'received',ts:TS(),updated:TS()}).then(function(){setTimeout(function(){ordersSheet('اتحفظ ✓ الكود: '+code+' — انسخه وابعته للعميل على واتساب');},80);});}});
+}
 function render(){
   var r=route(),body;
   if(!loaded&&!CATS.length){CATS=DEFCATS.map(function(c,i){return {id:c.id,name:c.name,img:c.img,ord:i+1};});}
-  if(r==='/categories')body=pageCats();else if(r.indexOf('/cat/')===0)body=pageCat(r.slice(5));else if(r==='/offers')body=pageOffers();else if(r==='/tiers')body=pageTiers();else if(r==='/contact')body=pageContact();else body=pageHome();
+  if(r==='/categories')body=pageCats();else if(r.indexOf('/cat/')===0)body=pageCat(r.slice(5));else if(r==='/offers')body=pageOffers();else if(r==='/tiers')body=pageTiers();else if(r==='/contact')body=pageContact();else if(r==='/sizes')body=pageSizes();else if(r==='/policy')body=pagePolicy();else if(r==='/track')body=pageTrack();else if(r==='/reviews')body=pageReviews();else body=pageHome();
   var on=function(p){return r===p||(p==='/categories'&&r.indexOf('/cat/')===0)?' class="on"':'';};
   var dark=theme!=='light';
   var html='<div class="sticky"><div class="topbar"><a class="brand" href="#/"><img src="logo-header.png" alt="FOR ME"><span>FOR ME</span></a><div class="tb"><button class="themebtn" data-act="acct" aria-label="حسابي">'+ICON.user+'<span>'+acctLabel()+'</span></button><button class="cartbtn" data-act="cart" aria-label="السلة">'+ICON.cart+'<span>السلة</span>'+(cartCount()?'<b class="cnt">'+cartCount()+'</b>':'')+'</button><button class="themebtn" data-act="theme">'+(dark?ICON.sun+'<span>وضع النهار</span>':ICON.moon+'<span>وضع الليل</span>')+'</button></div></div>'+
-  '<nav class="quicknav"><a'+on('/categories')+' href="#/categories">الفئات</a><a'+on('/offers')+' href="#/offers">العروض</a><a'+on('/tiers')+' href="#/tiers">العضويات</a><a'+on('/contact')+' href="#/contact">الطلب والتواصل</a></nav></div>'+
+  '<nav class="quicknav"><a'+on('/categories')+' href="#/categories">الفئات</a><a'+on('/offers')+' href="#/offers">العروض</a><a'+on('/tiers')+' href="#/tiers">العضويات</a><a'+on('/sizes')+' href="#/sizes">المقاسات</a><a'+on('/track')+' href="#/track">تتبع طلبك</a><a'+on('/reviews')+' href="#/reviews">الآراء</a><a'+on('/policy')+' href="#/policy">الاستبدال</a><a'+on('/contact')+' href="#/contact">الطلب والتواصل</a></nav></div>'+
   '<main>'+body+'</main>'+
   '<nav class="bnav"><a'+(r==='/'?' class="on"':'')+' href="#/">'+ICON.home+'<span>الرئيسية</span></a><a'+on('/categories')+' href="#/categories">'+ICON.grid+'<span>الفئات</span></a><a'+on('/offers')+' href="#/offers">'+ICON.pct+'<span>العروض</span></a><a'+on('/tiers')+' href="#/tiers">'+ICON.user+'<span>العضويات</span></a></nav>'+
   '<p class="cap" style="margin-top:18px">'+ED('footer','الصور الحالية توضيحية بالذكاء الاصطناعي لحد ما تتوفّر صور المنتجات الحقيقية.',1)+'</p>'+
   (isAdmin?'':(NOACCESS?'<div class="note" style="margin-top:20px"><b>أهلاً '+esc(custName())+' ✓</b><p>حسابك اتسجل. تقدر تتصفح وتضيف للسلة، والطلب بيتم على واتساب زي الأول. لو صاحب البراند ضافك أدمن، اقفل التطبيق وافتحه تاني.</p><button class="owner" data-act="logout">تسجيل خروج</button></div>':'<button class="owner" data-act="login">دخول الإدارة</button>'));
   var sy=window.scrollY;$('app').innerHTML=html;applyTheme();window.scrollTo(0,sy);
+  if(r==='/reviews')loadReviews();
 }
 setInterval(function(){if(route()!=='/'||$('sbg').style.display==='flex')return;slide=(slide+1)%DEFSLIDES.length;var s=document.querySelectorAll('.slide'),d=document.querySelectorAll('.dots button');s.forEach(function(e,i){e.className='slide'+(i===slide?' on':'');});d.forEach(function(e,i){e.className=i===slide?'on':'';});},6500);
 // sheet
@@ -315,6 +422,10 @@ document.addEventListener('click',function(e){
     else if(a==='editcat'){if(!can('products'))return;var c=find(CATS,id);openSheet({title:'تعديل القسم',fields:[{id:'name',label:'اسم القسم',type:'text',value:c.name,req:1},{id:'img',label:'تغيير صورة القسم (اختياري)',type:'file'}],save:function(v){return seedThen(function(){var u={name:v.name};if(v.img)u.img=v.img;return col.doc(id).update(u);});},danger:(isOwner?{label:'مسح القسم',confirm:'تمسح القسم؟ المنتجات اللي فيه هتفضل ظاهرة تحت "منتجات أخرى".',fn:function(){return seedThen(function(){return col.doc(id).delete();});}}:null)});}
     else if(a==='addcat'){addCat();}
     else if(a==='img'){if(!can('text'))return;var k=b.getAttribute('data-k');openSheet({title:'تغيير الصورة',fields:[{id:'img',label:'الصورة الجديدة',type:'file',req:1}],save:function(v){return col.doc('cfg-img-'+k).set({kind:'cfg',v:v.img,ts:TS()});},extra:(isOwner&&CFG.hasOwnProperty('img-'+k))?[{label:'رجّع الصورة الأصلية',fn:function(){return col.doc('cfg-img-'+k).delete();}}]:[]});}
+    else if(a==='fsize'){var fh=Number($('fh').value),fw=Number($('fw').value),fe=$('fsr');if(!fe)return;if(!(fh>120&&fh<230)||!(fw>30&&fw<250)){fe.textContent='اكتب طول ووزن صحيحين';fe.className='msg err';return;}var bd=[Number(T('szw-1','60')),Number(T('szw-2','72')),Number(T('szw-3','84')),Number(T('szw-4','96'))],i2=0;while(i2<4&&fw>bd[i2])i2++;if(fh>=Number(T('szh-tall','185'))&&i2<4)i2++;fe.innerHTML='مقاسك المتوقع: <b>'+SZN[i2]+'</b> — لو بين مقاسين، الأكبر أريح.';fe.className='msg ok';}
+    else if(a==='track'){var tc=String($('tcode').value||'').trim().toUpperCase(),te=$('tres');if(!te)return;if(!tc){te.innerHTML='';return;}te.innerHTML='<p class="cap">بندور على الطلب…</p>';db.collection('orders').doc(tc).get().then(function(s){var e2=$('tres');if(!e2)return;e2.innerHTML=s.exists?trackCard(tc,s.data()):'<p class="msg err">الكود ده مش موجود. اتأكد منه وجرب تاني.</p>';}).catch(function(){var e3=$('tres');if(e3)e3.innerHTML='<p class="msg err">مش قادرين ندوّر دلوقتي. جرب تاني.</p>';});}
+    else if(a==='rnew'){addReview();}
+    else if(a==='rdel'){if(confirm('تمسح الرأي ده؟'))db.collection('reviews').doc(id).delete().then(function(){render();});}
     return;
   }
   if(t.closest('#fab')){
@@ -322,13 +433,14 @@ document.addEventListener('click',function(e){
     if(can('products'))mi+='<button class="sbtn" data-m="p">+ منتج (صورة واسم وسعر)</button><button class="sbtn g" data-m="c">+ قسم / فئة جديدة</button>';
     if(can('offers'))mi+='<button class="sbtn g" data-m="o">+ عرض</button>';
     if(can('tiers'))mi+='<button class="sbtn g" data-m="t">+ مستوى عضوية</button>';
+    if(can('orders'))mi+='<button class="sbtn" data-m="or">الطلبات والتتبع</button>';
     if(isOwner)mi+='<button class="sbtn g" data-m="a">الأدمنز والصلاحيات</button>';
     mi+='<button class="sbtn g" data-m="x">تسجيل خروج من الموبايل ده</button><button class="sbtn g" data-m="q">إغلاق</button>';
     $('sheet').innerHTML='<h3>إضافة / إدارة</h3>'+mi;
     $('sbg').style.display='flex';return;
   }
   var m=t.closest('[data-m]');
-  if(m){var k2=m.getAttribute('data-m');closeSheet();if(k2==='p')seedThen(addProduct);else if(k2==='c')addCat();else if(k2==='o')addNote('offer');else if(k2==='t')addNote('tier');else if(k2==='a')adminsSheet();else if(k2==='x')auth.signOut();}
+  if(m){var k2=m.getAttribute('data-m');closeSheet();if(k2==='p')seedThen(addProduct);else if(k2==='c')addCat();else if(k2==='o')addNote('offer');else if(k2==='t')addNote('tier');else if(k2==='a')adminsSheet();else if(k2==='or')ordersSheet();else if(k2==='x')auth.signOut();}
 });
 // ---- admins & permissions (owner only) ----
 function admBar(p){var b='';if(can('products'))b+='<button data-act="editp" data-id="'+p.id+'">تعديل</button>';if(can('stock'))b+='<button data-act="sizes" data-id="'+p.id+'">المقاسات</button>';if(isOwner)b+='<button class="d" data-act="del" data-id="'+p.id+'">مسح</button>';return b?'<div class="adm">'+b+'</div>':'';}

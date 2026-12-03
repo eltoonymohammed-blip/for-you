@@ -14,6 +14,9 @@ service cloud.firestore {
     function myAdmin() {
       return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data;
     }
+    function staffOk(p) {
+      return request.auth != null && myAdmin().get('active', false) == true && myAdmin().get(p, false) == true;
+    }
 
     // إنشاء: كل الحقول المكتوبة لازم تكون في القائمة
     function createOk(list) {
@@ -64,6 +67,47 @@ service cloud.firestore {
       allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);
       // الصلاحيات بتتغير من صاحب البراند بس — مفيش موظف يقدر يرقّي نفسه
       allow write: if isOwner();
+    }
+
+    // عداد الزيارات: الكتابة مفتوحة لكن بحقول count/last بس، والقراءة للإدارة
+    match /stats/{doc} {
+      allow read: if isOwner() || request.auth != null;
+      allow create, update: if request.resource.data.keys().hasOnly(['count','last']);
+      allow delete: if false;
+    }
+
+    // حسابات العملاء: كل عميل يكتب حسابه بس، والقائمة لصاحب البراند
+    match /customers/{uid} {
+      allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','email','last']);
+      allow delete: if isOwner();
+    }
+
+    // تتبع الطلبات: أي حد معاه الكود يقرأ الطلب ده بس (get) — مفيش تصفح للكل
+    match /orders/{code} {
+      allow get: if true;
+      allow list: if isOwner() || staffOk('p_orders');
+      allow create, update: if (isOwner() || staffOk('p_orders'))
+        && request.resource.data.keys().hasOnly(['name','phone','items','status','note','ts','updated'])
+        && request.resource.data.status in ['received','preparing','shipped','delivered'];
+      allow delete: if isOwner();
+    }
+
+    // آراء العملاء: القراءة للكل، الكتابة بإيميل جوجل بتاعك، والمسح للإدارة أو صاحب الرأي
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name','rating','text','img','uid','ts'])
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.img.size() <= 950000;
+      allow update: if false;
+      allow delete: if isOwner() || staffOk('p_reviews')
+        || (request.auth != null && resource.data.uid == request.auth.uid);
     }
 
     match /{document=**} {

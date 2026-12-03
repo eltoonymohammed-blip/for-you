@@ -127,6 +127,22 @@ body.edtext .ed{outline:1.5px dashed var(--acc);outline-offset:2px;border-radius
 .arow .anm{font-size:13.5px;font-weight:700;word-break:break-all;}
 .arow .atg{font-size:11.5px;color:var(--ink4);margin-top:2px;}
 .amin{border:1px solid var(--hair);border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:700;background:var(--page);color:var(--ink);cursor:pointer;}
+
+.szw{overflow-x:auto;border-radius:14px;}
+.szt{width:100%;border-collapse:collapse;background:var(--raised);font-size:13.5px;}
+.szt th,.szt td{border:1px solid var(--hair);padding:9px 6px;text-align:center;}
+.szt th{background:var(--page);font-size:12.5px;color:var(--ink4);}
+.szt tr th:first-child{color:var(--acc);font-weight:800;}
+.steps{margin:12px 0 4px;}
+.step{display:flex;align-items:center;gap:10px;padding:7px 0;color:var(--ink4);font-size:14px;}
+.step .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--hair);flex:none;}
+.step.done{color:var(--ink);} .step.done .dot{background:#1fa855;border-color:#1fa855;}
+.step.cur{color:var(--acc);font-weight:800;} .step.cur .dot{border-color:var(--acc);background:var(--acc);}
+.note input[type=text],.note input[type=number]{width:100%;padding:11px 12px;border:1px solid var(--hair);border-radius:11px;font-size:15px;font-family:inherit;background:var(--page);color:var(--ink);margin-bottom:8px;}
+.note label.l{display:block;font-size:12.5px;color:var(--ink4);margin:4px 0;}
+.rev{display:flex;gap:12px;} .rimg{width:86px;height:86px;object-fit:cover;border-radius:12px;flex:none;}
+.rr{flex:1;min-width:0;} .stars{color:var(--acc);font-size:14px;letter-spacing:2px;}
+.osel{width:100%;padding:9px;border:1px solid var(--hair);border-radius:10px;background:var(--page);color:var(--ink);font-family:inherit;font-size:14px;margin-top:6px;}
 </style>
 </head>
 <body class="dark">
@@ -139,6 +155,6 @@ body.edtext .ed{outline:1.5px dashed var(--acc);outline-offset:2px;border-radius
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
