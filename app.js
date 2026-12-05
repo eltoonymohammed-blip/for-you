@@ -50,7 +50,23 @@ function applyTheme(){document.body.className=(theme==='light'?'light':'dark')+(
 // install
 var deferredPrompt=null, installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true, isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;render();});
+window.addEventListener('appinstalled',function(){installed=true;countInstall();render();});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+// ---- meta pixel (editable from owner settings) ----
+function loadPixel(){
+  var id=String(T('meta-pixel','')).trim();
+  if(!id||window.__fbpix)return;
+  window.__fbpix=true;
+  try{
+    var n=window.fbq=function(){n.queue.push(arguments);};
+    n.queue=[];n.loaded=true;n.version='2.0';
+    var sc=document.createElement('script');sc.async=true;sc.src='https://connect.facebook.net/en_US/fbevents.js';
+    document.head.appendChild(sc);
+    window.fbq('init',id);
+    window.fbq('track','PageView');
+  }catch(e){}
+}
+function fbqT(ev,d){try{if(window.fbq&&String(T('meta-pixel','')).trim())window.fbq('track',ev,d||{});}catch(e){}}
 // data
 col.orderBy('ts','desc').onSnapshot(function(qs){
   loaded=true;CFG={};PRODS=[];OFFERS=[];TIERS=[];var cats=[];
@@ -63,7 +79,7 @@ col.orderBy('ts','desc').onSnapshot(function(qs){
   });
   cats.sort(function(a,b){return a.ord-b.ord;});
   hasCatDocs=cats.length>0;CATS=hasCatDocs?cats:DEFCATS.map(function(c,i){return {id:c.id,name:c.name,img:c.img,ord:i+1,real:false};});
-  OFFERS.reverse();TIERS.reverse();
+  OFFERS.reverse();TIERS.reverse();loadPixel();
   if(isAdmin&&!hasCatDocs&&!seeded){seeded=true;DEFCATS.forEach(function(c,i){col.doc(c.id).set({kind:'cat',name:c.name,img:c.img||'',ord:i+1,ts:TS()});});}
   render();
 },function(){loaded=true;render();});
@@ -146,7 +162,7 @@ function pageTiers(){
   return '<h3 class="g">'+ED('tiers-h','العضويات')+'</h3><p class="txt">'+ED('tiers-p','اشترك في عضوية FOR ME وخد مميزات كل مستوى. صاحب البراند بيحدد المستويات والمميزات.',1)+'</p>'+(TIERS.length?noteList(TIERS,'t'):'<p class="empty">'+ED('tiers-empty','المستويات هتنزل هنا قريب.',1)+'</p>')+'<div class="cta">'+waBtn('',WA_JOIN,'wa-join2','اشترك في العضوية عبر واتساب')+'</div><div class="cap">'+ED('tiers-cap','الزر بيفتح واتساب برسالة جاهزة على رقم البراند، وصاحب البراند بيرد عليك بنفسه.',1)+'</div>';
 }
 function pageContact(){
-  return '<h3 class="g">'+ED('contact-h','الطلب والتواصل')+'</h3><p class="txt">'+ED('contact-p2','للطلب أو الاشتراك في العضوية أو أي استفسار، ابعتلنا على واتساب البراند وهنرد عليك:',1)+'</p><div class="cta">'+waBtn('',WA_ORDER,'wa-order','اطلب عبر واتساب')+waBtn('',WA_JOIN,'wa-join','اشترك في العضوية')+'</div><div class="cap">'+ED('wa-cap','واتساب البراند: 0106 453 0408.',1)+'</div>';
+  return '<h3 class="g">'+ED('contact-h','الطلب والتواصل')+'</h3><p class="txt">'+ED('contact-p2','للطلب أو الاشتراك في العضوية أو أي استفسار، ابعتلنا على واتساب البراند وهنرد عليك:',1)+'</p><div class="cta">'+waBtn('',WA_ORDER,'wa-order','اطلب عبر واتساب')+waBtn('',WA_JOIN,'wa-join','اشترك في العضوية')+'</div><div class="cap">'+ED('wa-cap','واتساب البراند: 0106 453 0408.',1)+'</div>'+socialBtns()+'<h3 class="g">'+ED('contact-h2','تابعنا')+'</h3><p class="txt">'+ED('contact-p3','كل جديد البراند والكولكشات الجاية بينزل على صفحاتنا الأول.',1)+'</p>'+(socialBtns()||'<p class="cap">'+ED('contact-nosoc','لينكات السوشيال هتظهر هنا قريب.',1)+'</p>');
 }
 // ---- size chart & find my size ----
 var SZN=['S','M','L','XL','XXL'];
@@ -191,6 +207,44 @@ function pageReg(){
   '<div class="note"><b>'+ED('reg-4t','مسؤوليتك عن حسابك')+'</b><p>'+ED('reg-4p','أي تقييم بيتكتب من حسابك إنت مسؤول عنه. حافظ على حساب جوجل بتاعك ومتشاركوش مع حد.',1)+'</p></div>'+
   '<div class="note"><b>'+ED('reg-5t','حقك تمسح')+'</b><p>'+ED('reg-5p','تقدر تمسح أي تقييم كتبته في أي وقت من صفحة التقييمات. ولو عايز نمسح بيانات طلب قديم، كلمنا على واتساب البراند.',1)+'</p></div>';
 }
+// ---- social links ----
+function socialBtns(){
+  var h='';
+  if(String(T('ig','')).trim())h+='<a class="btn ghost" href="'+esc(T('ig',''))+'" target="_blank" rel="noopener">إنستجرام</a>';
+  if(String(T('tt','')).trim())h+='<a class="btn ghost" href="'+esc(T('tt',''))+'" target="_blank" rel="noopener">تيك توك</a>';
+  if(String(T('fb','')).trim())h+='<a class="btn ghost" href="'+esc(T('fb',''))+'" target="_blank" rel="noopener">فيسبوك</a>';
+  return h?'<div class="cta">'+h+'</div>':'';
+}
+// ---- about / terms / privacy ----
+function pageAbout(){
+  return '<h3 class="g">'+ED('abt-h','من نحن')+'</h3>'+
+  '<p class="txt">'+ED('abt-p1','FOR ME براند لبس مصري بدأ من الصفر بفكرة بسيطة: أساسيات بتتلبس كل يوم، بخامة كويسة وشكل ستريت وير نضيف وسعر مناسب.',1)+'</p>'+
+  '<div class="note"><b>'+ED('abt-v1t','إحنا بنعمل إيه')+'</b><p>'+ED('abt-v1p','تيشيرتات وهوديز وچواكيت وبناطيل، وكل كولكشن بتنزل بقطع محدودة. بنراجع الخامة والتفصيلة بنفسنا قبل ما أي قطعة توصلك.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('abt-v2t','ليه FOR ME؟')+'</b><p>'+ED('abt-v2p','لأن اللبس في الآخر بيعبّر عنك إنت. إحنا بنعمل قطع تلبسها كل يوم وتحس إنها ليك إنت.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('abt-v3t','طريقتنا')+'</b><p>'+ED('abt-v3p','تطلب من الموقع أو على واتساب، ونوصّل لحد باب البيت. الدفع كاش عند الاستلام أو تحويل، والاستبدال متاح حسب سياسة الاستبدال.',1)+'</p></div>'+
+  '<div class="cta">'+waBtn('',WA_ORDER,'abt-wa','كلمنا على واتساب')+'</div>'+socialBtns();
+}
+function pageTerms(){
+  return '<h3 class="g">'+ED('trm-h','الشروط والأحكام')+'</h3>'+
+  '<p class="txt">'+ED('trm-p0','باستخدامك موقع FOR ME أو طلبك منه، إنت بتوافق على الشروط دي.',1)+'</p>'+
+  '<div class="note"><b>'+ED('trm-1t','الطلب')+'</b><p>'+ED('trm-1p','الطلب بيتأكد بعد ما نراجعه ونتواصل معاك على رقمك أو واتساب. لو في قطعة خلصت بعد طلبك، بنبلغك وبنرجعلك أي تحويل مدفوع عنها.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('trm-2t','الأسعار')+'</b><p>'+ED('trm-2p','الأسعار بالجنيه المصري وبتشمل الضريبة، وممكن تتغير مع كولكشن جديد. السعر اللي بيتأكد بيه طلبك هو اللي ظهر وقت الطلب.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('trm-3t','الشحن والتسليم')+'</b><p>'+ED('trm-3p','بنشحن لكل المحافظات عن طريق شركات الشحن، والمدة التقريبية من 3 لـ 5 أيام عمل. تأكد من عنوانك ورقمك عشان المندوب يوصلك بسهولة.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('trm-4t','الدفع')+'</b><p>'+ED('trm-4p','كاش عند الاستلام، أو تحويل مسبق بفودافون كاش أو انستا باي مع رفع صورة الإيصال. الطلب بالتحويل بيتأكد بعد مراجعة الإيصال بس.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('trm-5t','الاستبدال والاسترجاع')+'</b><p>'+ED('trm-5p','بنطبق سياسة الاستبدال والاسترجاع المكتوبة على الموقع: الاستبدال خلال 7 أيام لو المقاس مش مناسب، والاسترجاع لعيوب التصنيع فقط.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('trm-6t','الحسابات والتقييمات')+'</b><p>'+ED('trm-6p','التسجيل بحساب جوجل اختياري ومطلوب بس لكتابة تقييم. ممنوع انتحال اسم حد في تقييم، والإدارة ليها تمسح أي تقييم مسيء.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('trm-7t','تعديل الشروط')+'</b><p>'+ED('trm-7p','ممكن نعدّل الشروط دي من وقت للتاني، والنسخة الظاهرة على الموقع هي المعمول بيها.',1)+'</p></div>';
+}
+function pagePrivacy(){
+  return '<h3 class="g">'+ED('prv-h','سياسة الخصوصية')+'</h3>'+
+  '<p class="txt">'+ED('prv-p0','خصوصيتك مهمة عندنا. دي أبسط صيغة ممكنة لإيه اللي بناخده منك وإيه اللي بنعمله بيه.',1)+'</p>'+
+  '<div class="note"><b>'+ED('prv-1t','إيه اللي بنجمعه')+'</b><p>'+ED('prv-1p','لما تطلب: اسمك ورقم موبايلك وعنوان التوصيل، عشان نوصّل الطلب بس. لما تسجّل بحساب جوجل: اسمك وإيميلك، عشان يتعملك حساب وتقدر تكتب تقييم.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('prv-2t','إيه اللي مبنجمعهوش')+'</b><p>'+ED('prv-2p','مبنجمعش أي بيانات دفع بنكية — التحويل بيتم منك على محفظتك مباشرة. ومبنشاركش بياناتك مع أي طرف تالت للإعلانات.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('prv-3t','الإحصائيات')+'</b><p>'+ED('prv-3p','بنعد زيارات الموقع وتثبيتات التطبيق بشكل مجمّع ومن غير أسماء، عشان نعرف البراند بيكبر إزاي. مفيش تتبع شخصي.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('prv-4t','الإعلانات')+'</b><p>'+ED('prv-4p','لو فعّلنا إعلانات ميتا (إنستجرام وفيسبوك)، ممكن نستخدم كود ميتا بيكسل اللي بيقيس وصول الإعلان بشكل مجمّع. مفيش أي بيانات شخصية بتتبعت مننا للإعلانات.',1)+'</p></div>'+
+  '<div class="note"><b>'+ED('prv-5t','حقك تمسح')+'</b><p>'+ED('prv-5p','تقدر تمسح أي تقييم كتبته في أي وقت، ولو عايز نمسح بيانات طلب قديم أو حسابك، كلمنا على واتساب البراند وهيتم.',1)+'</p></div>'+
+  '<div class="cta">'+waBtn('',WA_ORDER,'prv-wa','عندك سؤال؟ كلمنا')+'</div>';
+}
 // ---- on-site checkout ----
 var GOVS=['القاهرة','الجيزة','الإسكندرية','القليوبية','الدقهلية','الشرقية','الغربية','المنوفية','البحيرة','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','مطروح','شمال سيناء','جنوب سيناء','الوادي الجديد'];
 var PAYM='cod';
@@ -226,8 +280,9 @@ function submitOrder(){
   if(me){me.textContent='بنسجّل الطلب…';me.className='msg';}
   db.collection('orders').doc(code).set({name:name,phone:phone,addr:addr,city:city,gov:gov,wa:wa,note:note,items:items,total:tt+sh,ship:sh,pay:PAYM,status:'received',ts:TS(),updated:TS()}).then(function(){
     CART=[];saveCart();try{localStorage.removeItem('fm-note');}catch(e){}
+    fbqT('Purchase',{value:tt+sh,currency:'EGP'});
     var payLine=PAYM==='cod'?'الدفع كاش عند الاستلام.':('حوّل '+(tt+sh)+' ج على '+(PAYM==='vf'?T('pay-vf','01XXXXXXXXX'):T('pay-ip','name@instapay'))+' وبعدها ابعتلنا الإيصال.');
-    openSheet({title:'طلبك اتسجّل ✓',noOk:true,fields:[],save:function(){return Promise.resolve();},info:'<div class="note" style="text-align:center"><p class="cap">كود تتبع طلبك — احتفظ بيه:</p><b style="font-size:26px;letter-spacing:3px" dir="ltr">'+code+'</b><p class="cap">'+esc(payLine)+'</p></div><button class="sbtn g" data-act="cocode" data-k="'+code+'">انسخ الكود</button><button class="sbtn g" data-act="gotrack">تتبع طلبك</button>'});
+    openSheet({title:'طلبك اتسجّل ✓',noOk:true,fields:[],save:function(){return Promise.resolve();},info:'<div class="note" style="text-align:center"><p class="cap">كود تتبع طلبك — احتفظ بيه:</p><b style="font-size:26px;letter-spacing:3px" dir="ltr">'+code+'</b><p class="cap">'+esc(payLine)+'</p></div><a class="sbtn wsend" target="_blank" rel="noopener" href="'+waOrderShare(code,items,tt+sh)+'">'+ICON.wa+'<span>ابعت نسخة من الطلب على واتساب البراند</span></a><button class="sbtn g" data-act="cocode" data-k="'+code+'">انسخ الكود</button><button class="sbtn g" data-act="gotrack">تتبع طلبك</button>'});
     render();
   }).catch(function(){bad('الطلب ماتسجّلش — جرب تاني');});
 }
@@ -274,17 +329,40 @@ function addReview(){
     {id:'img',label:'صورة مع المنتج (اختياري)',type:'file'}],
     save:function(v){return db.collection('reviews').add({name:custName(),rating:Number(v.rating)||5,text:v.text,img:v.img||'',uid:auth.currentUser.uid,ts:TS()});}});
 }
+// ---- order alerts (in-app, while the app is open) ----
+var ORD_WATCH=null;
+function enableOrderNotifs(btn){
+  if(!('Notification' in window)){if(btn)btn.textContent='المتصفح ده مبيدعمش الإشعارات';return;}
+  if(Notification.permission==='granted'){watchOrders();if(btn)btn.textContent='التنبيهات شغالة ✓';return;}
+  Notification.requestPermission().then(function(p){
+    if(p==='granted'){watchOrders();if(btn)btn.textContent='التنبيهات شغالة ✓';}
+    else if(btn)btn.textContent='الإشعارات مرفوضة من إعدادات المتصفح';
+  });
+}
+function watchOrders(){
+  if(ORD_WATCH||!can('orders'))return;
+  var first=true;
+  ORD_WATCH=db.collection('orders').where('status','==','received').onSnapshot(function(qs){
+    if(first){first=false;return;}
+    qs.docChanges().forEach(function(ch){
+      if(ch.type!=='added')return;
+      var d=ch.doc.data();
+      try{new Notification('طلب جديد '+ch.doc.id,{body:(d.name||'عميل جديد')+(d.total?' — '+d.total+' ج':'')});}catch(e){}
+    });
+  },function(){});
+}
 // ---- orders admin (owner / staff p_orders) ----
 function randCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='',b,i;try{b=new Uint32Array(4);crypto.getRandomValues(b);}catch(e){b=[];for(i=0;i<4;i++)b.push(Math.floor(Math.random()*4294967296));}for(i=0;i<4;i++)s+=a[b[i]%a.length];return s;}
 function ordersSheet(m){
   if(!can('orders'))return;
-  var h='<h3>الطلبات والتتبع</h3>'+(m?'<p class="msg ok">'+esc(m)+'</p>':'')+'<div id="olist"><p class="cap">بنحمّل…</p></div><h3 style="margin-top:18px">إيصالات الدفع</h3><div id="rcpts"><p class="cap">بنحمّل…</p></div><button class="sbtn" data-od="new">+ طلب جديد</button><button class="sbtn g" id="oclose">إغلاق</button>';
+  var h='<h3>الطلبات والتتبع</h3>'+(m?'<p class="msg ok">'+esc(m)+'</p>':'')+'<div id="onew"></div><div id="olist"><p class="cap">بنحمّل…</p></div><h3 style="margin-top:18px">إيصالات الدفع</h3><div id="rcpts"><p class="cap">بنحمّل…</p></div><button class="sbtn" data-od="new">+ طلب جديد</button><button class="sbtn g" data-od="notif">فعّل تنبيه الطلبات على الجهاز ده</button><button class="sbtn g" id="oclose">إغلاق</button>';
   $('sheet').innerHTML=h;$('sbg').style.display='flex';
   $('oclose').onclick=closeSheet;
   $('sheet').onclick=function(e){
     var b=e.target.closest('[data-od]');
     if(b){var w=b.getAttribute('data-od'),code=b.getAttribute('data-c');
       if(w==='new')orderForm();
+      else if(w==='notif'){enableOrderNotifs(b);}
       else if(w==='copy'){var t='FOR ME - كود تتبع طلبك: '+code+'\nافتح الموقع ← تتبع طلبك ← اكتب الكود وهتلاقي حالة طلبك.';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t);b.textContent='اتنسخ ✓';setTimeout(function(){b.textContent='انسخ الكود';},1300);}
       else if(w==='del'){if(!isOwner)return;if(confirm('تمسح الطلب '+code+'؟'))db.collection('orders').doc(code).delete().then(function(){ordersSheet();});}
       else if(w==='rdel'){if(confirm('تمسح الإيصال ده؟'))db.collection('receipts').doc(code).delete().then(function(){ordersSheet();});}
@@ -307,12 +385,15 @@ function ordersSheet(m){
   db.collection('orders').orderBy('ts','desc').limit(50).get().then(function(qs){
     var el=$('olist');if(!el)return;
     if(qs.empty){el.innerHTML='<p class="cap">لسه مفيش طلبات. بعد ما طلب يوصلك على واتساب، ضيفه هنا وابعت الكود للعميل.</p>';return;}
+    var nw=0;qs.forEach(function(doc){if((doc.data().status||'received')==='received')nw++;});
+    var ne=$('onew');if(ne)ne.innerHTML=nw?'<div class="note" style="border-color:var(--acc)"><b style="color:var(--acc)">عندك '+nw+' طلب جديد مستني</b><p class="cap">دي الطلبات اللي لسه ماتحركتش من حالة "الطلب اتسجل".</p></div>':'';
     var h='';
     qs.forEach(function(doc){
       var d=doc.data(),opts=OST.map(function(s,i){return '<option value="'+s+'"'+(d.status===s?' selected':'')+'>'+OST_AR[i]+'</option>';}).join('');
+      var chip=(d.status||'received')==='received'?' <span class="newchip">جديد</span>':'';
       var det=[];if(d.gov)det.push(d.gov);if(d.pay)det.push(d.pay==='cod'?'كاش عند الاستلام':d.pay==='vf'?'فودافون كاش':d.pay==='ip'?'انستا باي':d.pay);if(d.total)det.push(d.total+' ج');
       var adr=[d.addr,d.city].filter(Boolean).join(' — ');
-      h+='<div class="note"><b>'+esc(doc.id)+'</b><p>'+esc(d.items||'')+'</p><p class="cap">'+esc(d.name||'')+(d.phone?' · <span dir="ltr">'+esc(d.phone)+'</span>':'')+'</p>'+(adr?'<p class="cap">'+esc(adr)+'</p>':'')+(det.length?'<p class="cap">'+esc(det.join(' · '))+'</p>':'')+(d.note?'<p class="cap">ملاحظة: '+esc(d.note)+'</p>':'')+'<select class="osel" data-ost="'+esc(doc.id)+'">'+opts+'</select><div class="adm" style="display:flex"><button data-od="copy" data-c="'+esc(doc.id)+'">انسخ الكود</button>'+(isOwner?'<button class="d" data-od="del" data-c="'+esc(doc.id)+'">مسح</button>':'')+'</div></div>';
+      h+='<div class="note"><b>'+esc(doc.id)+'</b>'+chip+'<p>'+esc(d.items||'')+'</p><p class="cap">'+esc(d.name||'')+(d.phone?' · <span dir="ltr">'+esc(d.phone)+'</span>':'')+'</p>'+(adr?'<p class="cap">'+esc(adr)+'</p>':'')+(det.length?'<p class="cap">'+esc(det.join(' · '))+'</p>':'')+(d.note?'<p class="cap">ملاحظة: '+esc(d.note)+'</p>':'')+'<select class="osel" data-ost="'+esc(doc.id)+'">'+opts+'</select><div class="adm" style="display:flex"><button data-od="copy" data-c="'+esc(doc.id)+'">انسخ الكود</button>'+(isOwner?'<button class="d" data-od="del" data-c="'+esc(doc.id)+'">مسح</button>':'')+'</div></div>';
     });
     el.innerHTML=h;
   }).catch(function(){var el=$('olist');if(el)el.innerHTML='<p class="msg err">مش قادر يحمّل الطلبات.</p>';});
@@ -329,13 +410,14 @@ function orderForm(){
 function render(){
   var r=route(),body;
   if(!loaded&&!CATS.length){CATS=DEFCATS.map(function(c,i){return {id:c.id,name:c.name,img:c.img,ord:i+1};});}
-  if(r==='/categories')body=pageCats();else if(r.indexOf('/cat/')===0)body=pageCat(r.slice(5));else if(r==='/offers')body=pageOffers();else if(r==='/tiers')body=pageTiers();else if(r==='/contact')body=pageContact();else if(r==='/sizes')body=pageSizes();else if(r==='/policy')body=pagePolicy();else if(r==='/pay')body=pagePay();else if(r==='/reg')body=pageReg();else if(r==='/checkout')body=pageCheckout();else if(r==='/track')body=pageTrack();else if(r==='/reviews')body=pageReviews();else body=pageHome();
+  if(r==='/categories')body=pageCats();else if(r.indexOf('/cat/')===0)body=pageCat(r.slice(5));else if(r==='/offers')body=pageOffers();else if(r==='/tiers')body=pageTiers();else if(r==='/contact')body=pageContact();else if(r==='/sizes')body=pageSizes();else if(r==='/policy')body=pagePolicy();else if(r==='/pay')body=pagePay();else if(r==='/reg')body=pageReg();else if(r==='/about')body=pageAbout();else if(r==='/terms')body=pageTerms();else if(r==='/privacy')body=pagePrivacy();else if(r==='/checkout')body=pageCheckout();else if(r==='/track')body=pageTrack();else if(r==='/reviews')body=pageReviews();else body=pageHome();
   var on=function(p){return r===p||(p==='/categories'&&r.indexOf('/cat/')===0)?' class="on"':'';};
   var dark=theme!=='light';
   var html='<div class="sticky"><div class="topbar"><a class="brand" href="#/"><img src="logo-header.png" alt="FOR ME"><span>FOR ME</span></a><div class="tb"><button class="themebtn" data-act="acct" aria-label="حسابي">'+ICON.user+'<span>'+acctLabel()+'</span></button><button class="cartbtn" data-act="cart" aria-label="السلة">'+ICON.cart+'<span>السلة</span>'+(cartCount()?'<b class="cnt">'+cartCount()+'</b>':'')+'</button><button class="themebtn" data-act="theme">'+(dark?ICON.sun+'<span>وضع النهار</span>':ICON.moon+'<span>وضع الليل</span>')+'</button></div></div>'+
   '<nav class="quicknav"><a'+on('/categories')+' href="#/categories">الفئات</a><a'+on('/offers')+' href="#/offers">العروض</a><a'+on('/tiers')+' href="#/tiers">العضويات</a><a'+on('/sizes')+' href="#/sizes">المقاسات</a><a'+on('/track')+' href="#/track">تتبع طلبك</a><a'+on('/reviews')+' href="#/reviews">الآراء</a><a'+on('/policy')+' href="#/policy">الاستبدال</a><a'+on('/pay')+' href="#/pay">الدفع</a><a'+on('/reg')+' href="#/reg">التسجيل</a><a'+on('/contact')+' href="#/contact">الطلب والتواصل</a></nav></div>'+
   '<main>'+body+'</main>'+
   '<nav class="bnav"><a'+(r==='/'?' class="on"':'')+' href="#/">'+ICON.home+'<span>الرئيسية</span></a><a'+on('/categories')+' href="#/categories">'+ICON.grid+'<span>الفئات</span></a><a'+on('/offers')+' href="#/offers">'+ICON.pct+'<span>العروض</span></a><a'+on('/tiers')+' href="#/tiers">'+ICON.user+'<span>العضويات</span></a></nav>'+
+  '<div class="flinks"><a href="#/about">من نحن</a><a href="#/contact">تواصل معانا</a><a href="#/terms">الشروط والأحكام</a><a href="#/privacy">الخصوصية</a><a href="#/policy">الاستبدال والاسترجاع</a></div>'+
   '<p class="cap" style="margin-top:18px">'+ED('footer','الصور الحالية توضيحية بالذكاء الاصطناعي لحد ما تتوفّر صور المنتجات الحقيقية.',1)+'</p>'+
   (isAdmin?'':(NOACCESS?'<div class="note" style="margin-top:20px"><b>أهلاً '+esc(custName())+' ✓</b><p>حسابك اتسجل. تقدر تتصفح وتضيف للسلة، والطلب بيتم على واتساب زي الأول. لو صاحب البراند ضافك أدمن، اقفل التطبيق وافتحه تاني.</p><button class="owner" data-act="logout">تسجيل خروج</button></div>':'<button class="owner" data-act="login">دخول الإدارة</button>'));
   var sy=window.scrollY;$('app').innerHTML=html;applyTheme();window.scrollTo(0,sy);
@@ -409,6 +491,10 @@ function showCart(){
   var fn=$('fnote');if(fn)fn.oninput=function(){try{localStorage.setItem('fm-note',this.value);}catch(e){}};
 }
 function orderNote(){try{return localStorage.getItem('fm-note')||'';}catch(e){return '';}}
+function waOrderShare(code,items,total){
+  var t='طلب جديد من موقع FOR ME\nكود الطلب: '+code+'\n\n'+items+'\n\nالإجمالي: '+total+' جنيه';
+  return 'https://wa.me/'+WA+'?text='+encodeURIComponent(t);
+}
 function orderLink(){
   var nt=orderNote();
   var t='طلب جديد من FOR ME\n\n'+CART.map(function(i,k){return (k+1)+'. '+i.name+' | مقاس '+i.size+(i.color?' | لون '+i.color:'')+' | الكمية '+i.q+' | '+(i.q*i.price)+' جنيه';}).join('\n')+'\n\nالإجمالي: '+cartTotal()+' جنيه'+(nt?'\nملاحظة: '+nt:'')+'\n\nالاسم:\nالعنوان:';
@@ -455,7 +541,16 @@ function countVisit(){
   var FV=firebase.firestore.FieldValue;
   db.collection('stats').doc('total').set({count:FV.increment(1),last:FV.serverTimestamp()},{merge:true}).catch(function(){});
   db.collection('stats').doc(todayKey()).set({count:FV.increment(1),last:FV.serverTimestamp()},{merge:true}).catch(function(){});
+  var isNew=false;
+  try{if(!localStorage.getItem('fm-uid')){localStorage.setItem('fm-uid','u'+Date.now().toString(36)+Math.random().toString(36).slice(2,8));isNew=true;}}catch(e){}
+  if(isNew)db.collection('stats').doc('uniq').set({count:FV.increment(1),last:FV.serverTimestamp()},{merge:true}).catch(function(){});
 }
+function countInstall(){
+  try{if(localStorage.getItem('fm-inst'))return;localStorage.setItem('fm-inst','1');}catch(e){}
+  var FV=firebase.firestore.FieldValue;
+  db.collection('stats').doc('installs').set({count:FV.increment(1),last:FV.serverTimestamp()},{merge:true}).catch(function(){});
+}
+if(installed)countInstall();
 function setCustomer(u){
   if(!u)return;
   CUST={name:u.displayName||'',email:u.email||''};
@@ -487,10 +582,10 @@ function accountSheet(){
 }
 function loadStats(){
   var el=$('astats');if(!el)return;
-  Promise.all([db.collection('stats').doc('total').get(),db.collection('stats').doc(todayKey()).get(),db.collection('customers').get()]).then(function(r){
-    var tot=r[0].exists?(r[0].data().count||0):0,td=r[1].exists?(r[1].data().count||0):0,us=r[2].size;
+  Promise.all([db.collection('stats').doc('total').get(),db.collection('stats').doc(todayKey()).get(),db.collection('stats').doc('uniq').get(),db.collection('stats').doc('installs').get(),db.collection('customers').get()]).then(function(r){
+    var tot=r[0].exists?(r[0].data().count||0):0,td=r[1].exists?(r[1].data().count||0):0,uq=r[2].exists?(r[2].data().count||0):0,ins=r[3].exists?(r[3].data().count||0):0,us=r[4].size;
     var e2=$('astats');if(!e2)return;
-    e2.innerHTML='<b>أرقام الموقع</b><p class="cap">زيارات: <b>'+tot+'</b> · النهارده: <b>'+td+'</b> · حسابات مسجلة: <b>'+us+'</b></p>';
+    e2.innerHTML='<b>أرقام الموقع</b><p class="cap">زيارات الموقع: <b>'+tot+'</b> · النهارده: <b>'+td+'</b></p><p class="cap">زوار مختلفون (تقريبي): <b>'+uq+'</b> · ثبّتوا التطبيق: <b>'+ins+'</b></p><p class="cap">حسابات مسجلة: <b>'+us+'</b></p>';
   }).catch(function(){var e3=$('astats');if(e3)e3.innerHTML='<p class="cap">مش قادر يحمّل الأرقام.</p>';});
 }
 // events
@@ -510,7 +605,7 @@ document.addEventListener('click',function(e){
     else if(a==='pickc'){SELCLR[id]=b.getAttribute('data-s');render();}
     else if(a==='gth'){IMGSEL[id]=Number(b.getAttribute('data-k'))||0;render();}
     else if(a==='add'){var pp=find(PRODS,id);if(!pp)return;var sel=SEL[id];if(!sel){var cd=b.closest('.card'),ch=cd&&cd.querySelector('.sizes');if(ch){ch.classList.add('need');setTimeout(function(){ch.classList.remove('need');},1400);}return;}
-      var clr=SELCLR[id]||((pp.d.colors&&pp.d.colors[0])||'');var ex=CART.filter(function(i){return i.id===id&&i.size===sel&&((i.color||'')===clr);})[0];if(ex)ex.q+=1;else CART.push({id:id,name:pp.d.name,price:Number(pp.d.price)||0,size:sel,color:clr,q:1});saveCart();SEL[id]=null;render();}
+      var clr=SELCLR[id]||((pp.d.colors&&pp.d.colors[0])||'');var ex=CART.filter(function(i){return i.id===id&&i.size===sel&&((i.color||'')===clr);})[0];if(ex)ex.q+=1;else CART.push({id:id,name:pp.d.name,price:Number(pp.d.price)||0,size:sel,color:clr,q:1});saveCart();SEL[id]=null;fbqT('AddToCart',{content_name:pp.d.name,value:Number(pp.d.price)||0,currency:'EGP'});render();}
     else if(a==='cinc'||a==='cdec'||a==='crem'){var kk=Number(b.getAttribute('data-k')),it=CART[kk];if(it){if(a==='cinc')it.q=Math.min(20,it.q+1);else if(a==='cdec')it.q=it.q-1;else it.q=0;CART=CART.filter(function(i){return i.q>0;});saveCart();render();showCart();}}
     else if(a==='sizes'){if(can('stock'))sizesSheet(id);}
     else if(a==='slide'){slide=Number(b.getAttribute('data-i'));render();}
@@ -527,7 +622,7 @@ document.addEventListener('click',function(e){
     else if(a==='rnew'){addReview();}
     else if(a==='rdel'){if(confirm('تمسح الرأي ده؟'))db.collection('reviews').doc(id).delete().then(function(){render();});}
     else if(a==='cpay'){var k2=b.getAttribute('data-k'),v2=T(k2,k2==='pay-vf'?'01XXXXXXXXX':'name@instapay');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v2);b.textContent='اتنسخ ✓';setTimeout(function(){b.textContent='نسخ';},1300);}
-    else if(a==='chkout'){closeSheet();location.hash='#/checkout';}
+    else if(a==='chkout'){closeSheet();fbqT('InitiateCheckout',{value:cartTotal(),currency:'EGP',num_items:cartCount()});location.hash='#/checkout';}
     else if(a==='paym'){PAYM=b.getAttribute('data-v');var pb=b.parentElement;pb.querySelectorAll('.payopt .radio').forEach(function(r){r.classList.remove('sel');});var rb=b.querySelector('.radio');if(rb)rb.classList.add('sel');}
     else if(a==='co-submit'){submitOrder();}
     else if(a==='cocode'){var c2=b.getAttribute('data-k');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(c2);b.textContent='اتنسخ ✓';setTimeout(function(){b.textContent='انسخ الكود';},1300);}
@@ -541,14 +636,39 @@ document.addEventListener('click',function(e){
     if(can('offers'))mi+='<button class="sbtn g" data-m="o">+ عرض</button>';
     if(can('tiers'))mi+='<button class="sbtn g" data-m="t">+ مستوى عضوية</button>';
     if(can('orders'))mi+='<button class="sbtn" data-m="or">الطلبات والتتبع</button>';
-    if(isOwner)mi+='<button class="sbtn g" data-m="a">الأدمنز والصلاحيات</button>';
+    if(isOwner)mi+='<button class="sbtn g" data-m="st">الأرقام والتسويق</button><button class="sbtn g" data-m="a">الأدمنز والصلاحيات</button>';
     mi+='<button class="sbtn g" data-m="x">تسجيل خروج من الموبايل ده</button><button class="sbtn g" data-m="q">إغلاق</button>';
     $('sheet').innerHTML='<h3>إضافة / إدارة</h3>'+mi;
-    $('sbg').style.display='flex';return;
+    $('sbg').style.display='flex';
+    if(can('orders'))db.collection('orders').where('status','==','received').get().then(function(qs){var bb=$('sheet').querySelector('[data-m="or"]');if(bb&&qs.size)bb.innerHTML='الطلبات والتتبع <b style="color:var(--acc)">('+qs.size+' جديد)</b>';}).catch(function(){});
+    return;
   }
   var m=t.closest('[data-m]');
-  if(m){var k2=m.getAttribute('data-m');closeSheet();if(k2==='p')seedThen(addProduct);else if(k2==='c')addCat();else if(k2==='o')addNote('offer');else if(k2==='t')addNote('tier');else if(k2==='a')adminsSheet();else if(k2==='or')ordersSheet();else if(k2==='x')auth.signOut();}
+  if(m){var k2=m.getAttribute('data-m');closeSheet();if(k2==='p')seedThen(addProduct);else if(k2==='c')addCat();else if(k2==='o')addNote('offer');else if(k2==='t')addNote('tier');else if(k2==='a')adminsSheet();else if(k2==='st')statsSheet();else if(k2==='or')ordersSheet();else if(k2==='x')auth.signOut();}
 });
+// ---- stats & marketing (owner only) ----
+function statsSheet(){
+  if(!isOwner)return;
+  var pv=String(T('meta-pixel','')).trim();
+  var h='<h3>الأرقام والتسويق</h3><div id="astats" class="note" style="margin-bottom:12px"><p class="cap">بنحمّل الأرقام…</p></div>'+
+  '<p class="cap">إعدادات الإعلانات والسوشيال — أي تعديل بيظهر على الموقع على طول:</p>'+
+  '<button class="sbtn g" data-st="pixel">Meta Pixel ID: '+(pv?esc(pv):'مش متظبط')+'</button>'+
+  '<button class="sbtn g" data-st="ig">رابط إنستجرام'+(String(T('ig','')).trim()?' ✓':'')+'</button>'+
+  '<button class="sbtn g" data-st="tt">رابط تيك توك'+(String(T('tt','')).trim()?' ✓':'')+'</button>'+
+  '<button class="sbtn g" data-st="fb">رابط فيسبوك'+(String(T('fb','')).trim()?' ✓':'')+'</button>'+
+  '<button class="sbtn g" id="stclose">إغلاق</button>';
+  $('sheet').innerHTML=h;$('sbg').style.display='flex';
+  $('stclose').onclick=closeSheet;
+  $('sheet').onclick=function(e){var b=e.target.closest('[data-st]');if(b)editCfgLink(b.getAttribute('data-st'));};
+  loadStats();
+}
+function editCfgLink(k){
+  var key=k==='pixel'?'meta-pixel':k;
+  var labels={'pixel':'Meta Pixel ID — بتلاقيه في Meta Events Manager وتنسخه هنا','ig':'رابط صفحة إنستجرام','tt':'رابط صفحة تيك توك','fb':'رابط صفحة فيسبوك'};
+  openSheet({title:labels[k]||k,okLabel:'حفظ',fields:[{id:'v',label:labels[k]||k,type:'text',value:T(key,'')}],
+    save:function(v){return col.doc('cfg-'+key).set({kind:'cfg',v:v.v,ts:TS()});},
+    extra:(isOwner&&CFG.hasOwnProperty(key))?[{label:'امسح القيمة',fn:function(){return col.doc('cfg-'+key).delete();}}]:[]});
+}
 // ---- admins & permissions (owner only) ----
 function admBar(p){var b='';if(can('products'))b+='<button data-act="editp" data-id="'+p.id+'">تعديل</button>';if(can('stock'))b+='<button data-act="sizes" data-id="'+p.id+'">المقاسات</button>';if(isOwner)b+='<button class="d" data-act="del" data-id="'+p.id+'">مسح</button>';return b?'<div class="adm">'+b+'</div>':'';}
 function adminsSheet(){
